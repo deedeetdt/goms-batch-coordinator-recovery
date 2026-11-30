@@ -49,7 +49,7 @@ def members(root):
                 selected = run / obj["path"]
                 if not selected.resolve().is_relative_to((run / "objects").resolve()):
                     raise ValueError(f"invalid selected object for {ident}")
-                files.update((selected, selected.parent / "complete.json"))
+                files.update(item for item in (selected, selected.parent / "complete.json") if item.is_file())
     return sorted(files)
 
 
@@ -89,7 +89,9 @@ def verify(archive):
             state = read_json(run / "result.json") if (run / "result.json").is_file() else None
             issues, missing = evaluate(run, cfg, state, trace)
             status = "violation" if issues else "inconclusive" if missing or recorded["error"] else "pass"
-            if (issues != recorded["violations"] or missing != recorded["missing"]
+            if (any(recorded[k] != cfg[k] for k in ("id", "mode", "fault", "delay", "timeout_ms"))
+                    or recorded["completed"] != bool(state and state.get("complete"))
+                    or issues != recorded["violations"] or missing != recorded["missing"]
                     or status != recorded["status"] or metrics(trace, executions(run)) != recorded["metrics"]):
                 raise ValueError(f"offline audit differs for {ident}")
             totals[cfg["suite"], status] += 1

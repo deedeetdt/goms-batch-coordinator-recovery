@@ -24,7 +24,8 @@ def rpc(addr, route, body=None, timeout=3):
         with urllib.request.urlopen(req, timeout=timeout) as response:
             status, data = response.status, response.read()
     except urllib.error.HTTPError as err:
-        status, data = err.code, err.read()
+        with err:
+            status, data = err.code, err.read()
     except (OSError, TimeoutError, ValueError) as err:
         return 0, str(err)
     try:

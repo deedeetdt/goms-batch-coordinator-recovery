@@ -55,3 +55,19 @@ BATCHLAB_BIN="$PWD/bin/batchlab" python3 -m unittest discover -s experiments -v
 ```
 
 The second invocation also exercises seven real-process fault windows. Use a separate time slot for it when collecting serial timings.
+
+## Validate the checker and share the evidence
+
+The full correctness driver includes 50 distinct injected-fault schedules and retains all generated failure-free controls. It records the supplemental schedule and driver digest before executing additional conditions. Use `--resume` to pick up newly scheduled trials when the original mixed control/fault matrix is already complete.
+
+Run the deliberate guard-disabled negative control separately. It builds a temporary copy, removes the conditional selection guard there, then runs a real WAL lost-reply trial. The outer command succeeds when the checker rejects duplicate acceptance with identical final bytes.
+
+```sh
+python3 experiments/negative_control.py --out var/negative-example
+python3 tools/evidence.py bundle var/campaign var/campaign.tar.gz
+python3 tools/evidence.py verify var/campaign.tar.gz
+```
+
+The archive contains planned schedules, environment digests, per-run configurations, result snapshots, selected object bytes and completion descriptors, sequential output, worker starts, event logs and observations. Full worker directories and unselected attempts remain in the original run roots. Verification extracts into a temporary directory, repeats each audit, and compares the regenerated summaries byte for byte.
+
+The recorded campaign used the binary and supervisor source available at revision `4f7a7b4`. A later runner cleanup explicitly closes HTTP error responses after reading them. The published archive preserves the original fingerprints. To repeat with exactly the measured sources, export that revision and use its README commands. Use a fresh campaign directory for data from another revision.
