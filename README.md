@@ -8,6 +8,23 @@ Run a deterministic batch job on three workers, interrupt a process, and inspect
 | B · Write-ahead log | The restarted coordinator replays synced decisions, advances the worker epoch, and reconciles its job with surviving worker inventories. |
 | C · Raft | Two surviving replicas elect a leader. It commits a higher epoch, reconciles workers, and serves results through a leadership check and an applied-state barrier. |
 
+## Results and demonstrations
+
+Read the [short report](docs/report.md) for the measured WAL-versus-Raft comparison. Open the [presentation](docs/presentation.html) in a browser for the six-slide walkthrough.
+
+| Recorded demonstration | Evidence |
+|---|---|
+| A WAL coordinator dies after selecting an output and before its HTTP reply reaches the client. | [Captioned recording](docs/evidence/wal-lost-reply.mp4) · [Actual event timeline](docs/evidence/wal-lost-reply.events.jsonl) · [Live terminal capture](docs/evidence/wal-lost-reply.cast) |
+| A Raft leader pauses, a replacement raises the epoch, and the former leader resumes. | [Captioned recording](docs/evidence/raft-paused-leader.mp4) · [Actual event timeline](docs/evidence/raft-paused-leader.events.jsonl) · [Live terminal capture](docs/evidence/raft-paused-leader.cast) |
+
+The captions are paced for reading. The timestamps come from the run supervisor. The terminal captures recorded each trial as it happened. Play them locally with `asciinema play`. To audit the saved campaign without starting any services:
+
+```sh
+python3 tools/evidence.py verify docs/evidence/comparison.tar.gz
+```
+
+Every trial has a saved schedule, event stream, selected output, sequential reference and acceptance history. The archive includes the worker execution records used to count repeat work. [Summary CSV](docs/evidence/summary.csv) · [Downloadable audit evidence](docs/evidence/comparison.tar.gz)
+
 ## Run a failure experiment
 
 Use macOS or Linux, Go 1.25 or later, and Python 3.10 or later. The runner uses Unix process signals and loopback TCP ports. Initial dependency download requires network access. Run these commands from the repository root:

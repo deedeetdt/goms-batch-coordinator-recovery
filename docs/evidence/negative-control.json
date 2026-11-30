@@ -1,0 +1,41 @@
+{
+  "accepted_partitions": [
+    0,
+    0,
+    1,
+    2
+  ],
+  "mutant_binary_sha256": "859a375c119340d1189ed299a14c282ffe175b5dfbab5afeae4f8ff2240edc99",
+  "observation": {
+    "completed": true,
+    "delay": 0.05,
+    "error": null,
+    "fault": "lost-ack",
+    "id": "negative-control",
+    "input_fingerprint": "fb1d27854d4f036f17cb5f808638f9e724ba1da6195bc3399041afe201eff464",
+    "metrics": {
+      "actual_executions": 9,
+      "actual_restart_wait_ms": 50.943,
+      "detection_ms": 1.327,
+      "fault_to_progress_ms": 134.864,
+      "fault_to_result_ms": 190.013,
+      "post_reconciliation_to_result_ms": 87.912,
+      "recomputed_completed_tasks": 0,
+      "recomputed_service_ms": 0,
+      "reconciliation_ms": 23.86,
+      "repeated_dispatches": 0,
+      "repeated_executions": 0,
+      "restart_or_election_ms": 76.914,
+      "total_ms": 461.764
+    },
+    "missing": [],
+    "mode": "B",
+    "status": "violation",
+    "timeout_ms": 200,
+    "violations": [
+      "acceptance history must contain one transition per partition"
+    ]
+  },
+  "original_reducer_sha256": "bffaf1df510184ae7e68000f95b3770979b61d2ef07f31a2268d7dfceb944277",
+  "selected_output_matches_reference": true
+}
