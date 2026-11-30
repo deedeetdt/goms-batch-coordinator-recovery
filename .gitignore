@@ -17,3 +17,6 @@
 
 # Generated inputs, worker files, coordinator state, and experiment runs
 /var/
+
+# Python experiment tooling
+__pycache__/
