@@ -1,0 +1,19 @@
+# macOS and editors
+.DS_Store
+*.swp
+*.swo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+
+# Build and test artifacts
+/bin/
+/coverage.out
+/coverage.html
+*.test
+*.prof
+
+# Generated inputs, worker files, coordinator state, and experiment runs
+/var/
