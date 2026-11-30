@@ -1,83 +1,92 @@
-# Batch Coordinator Recovery
+# Batch coordinator recovery
 
-A GOMS learning project to compare coordinator recovery for a deterministic
-batch job: an in-memory baseline, a single coordinator with a write-ahead log
-and automatic restart, and three Raft replicas.
+Run a deterministic batch job on three workers, interrupt a process, and inspect which work the coordinator recovers. One Go executable supports three experiments:
 
-The CLI supports help and version. The first coordinator rule lives in
-`internal/state`. For each job and final partition, it keeps the first selected
-attempt in memory. Retrying returns the same winner, even if a different worker
-offers its output. Callers can tell whether this command made a new selection.
-Workers, output files, durable storage, and replicated decisions are future steps.
+| Mode | On coordinator failure |
+|---|---|
+| A · Memory | The supervisor restarts the coordinator, resubmits the input into a fresh job generation, and reruns the pipeline. |
+| B · Write-ahead log | The restarted coordinator replays synced decisions, advances the worker epoch, and reconciles its job with surviving worker inventories. |
+| C · Raft | Two surviving replicas elect a leader. It commits a higher epoch, reconciles workers, and serves results through a leadership check and an applied-state barrier. |
 
-## Build and run the starter
+## Run a failure experiment
 
-Use Go 1.25 or newer. This starter was verified with Go 1.25.5 on macOS arm64.
-It has no third-party dependencies and requires no Docker or external service.
-From the repository root:
+Use macOS or Linux, Go 1.25 or later, and Python 3.10 or later. The runner uses Unix process signals and loopback TCP ports. Initial dependency download requires network access. Run these commands from the repository root:
 
 ```sh
 mkdir -p bin
-go build -o bin/batchlab ./cmd/batchlab
-./bin/batchlab help
-./bin/batchlab version
+go build -trimpath -buildvcs=false -o bin/batchlab ./cmd/batchlab
+python3 experiments/run.py one --binary bin/batchlab --out var/wal-demo --mode B --fault lost-ack
+python3 experiments/run.py check --out var/wal-demo
 ```
 
-An unsupported command, such as `./bin/batchlab submit`, prints an error and
-exits with status 2. Passing no arguments prints help. You can also run
-`go run ./cmd/batchlab help` without building an explicit binary.
+Choose a new output directory each time. The command generates input, computes the sequential reference, starts real worker and coordinator processes, and holds a selection response at a named failpoint. It kills the WAL coordinator, restarts it, retries and checks the committed history and output bytes. The runner stops its own children. Its exit status is zero when the checks pass.
 
-Development checks:
+Inspect `var/wal-demo/events.jsonl` for the observed sequence, `result.json` for the committed manifest and history, and `observation.json` for the measurements. The files named by the manifest are relative to the run directory. Each final partition can be compared to `reference/<part>.jsonl`.
+
+Other reproducible examples:
+
+```sh
+python3 experiments/run.py one --binary bin/batchlab --out var/worker-demo --mode A --fault worker
+python3 experiments/run.py one --binary bin/batchlab --out var/pause-demo --mode C --fault pause
+python3 experiments/run.py one --binary bin/batchlab --out var/quorum-demo --mode C --fault quorum
+```
+
+## Run the processes yourself
+
+First generate input and the independent expected output. Start each worker command in its own terminal and leave it running.
+
+```sh
+bin/batchlab generate --root var/manual --seed 17 --rows 600
+bin/batchlab reference --root var/manual --out var/manual/reference
+bin/batchlab worker --root var/manual --id w0 --addr 127.0.0.1:7100
+bin/batchlab worker --root var/manual --id w1 --addr 127.0.0.1:7101
+bin/batchlab worker --root var/manual --id w2 --addr 127.0.0.1:7102
+```
+
+In a fourth terminal start a single WAL coordinator. Then submit and inspect the job from a fifth terminal:
+
+```sh
+bin/batchlab coordinator --root var/manual --mode B --addr 127.0.0.1:7200 --workers 127.0.0.1:7100,127.0.0.1:7101,127.0.0.1:7102
+```
+
+```sh
+bin/batchlab submit --addr 127.0.0.1:7200 --request example-1 --job access-logs
+bin/batchlab result --addr 127.0.0.1:7200
+```
+
+Repeat the result command until `complete` is true. Admission can briefly return unavailable while an epoch is being established. Use the same request ID when retrying. Restarting B on the same directory retains the job. The experiment runner automates that restart in the controlled crash scenarios. Stop manual processes with Ctrl-C.
+
+For manual C, choose a fresh root and start its workers. Launch three coordinator processes with distinct HTTP addresses and `--id 0`, `--id 1`, `--id 2`. Each uses `--mode C`, the same three worker addresses and the same ordered `--raft-peers 127.0.0.1:7300,127.0.0.1:7301,127.0.0.1:7302`. The ID selects the process's Raft address. Submit and read through the elected coordinator. The runner automates address allocation and leader discovery.
+
+## Workload and decisions
+
+Map tasks parse JSONL access-log shards. Reduce tasks fetch those map partitions from workers over HTTP and calculate request and error counts per endpoint. HTTP statuses 500–599 are errors. A fixed FNV-1a hash routes each endpoint to one reducer. Final tasks group endpoints by exact integer error-rate comparisons and sort endpoint names within each bucket. The bucket boundaries are 0%, (0%, 1%), [1%, 5%), and [5%, 100%]. Each run writes three canonical output partitions, including zero-byte empty partitions.
+
+A worker stores intermediates in its local directory. A crashed worker's RPC endpoint becomes unavailable. The coordinator walks the job graph backward from each missing final partition until it finds surviving data or a shared input shard. Multiple attempts can compute one partition. Each publishes its own immutable object. A conditional decision records the first winner, and completion commits the manifest. Unselected complete objects may remain in the run directory.
+
+The historical first-winner exercise is under `internal/state`. The running application uses the full state machine in `internal/decision`, including admission, epoch, object reference, acceptance history and manifest. Read the [design decisions](docs/design.md) for the crash sequence and assumptions.
+
+## Reproduce the comparison
+
+```sh
+python3 experiments/run.py matrix --binary bin/batchlab --out var/comparison-new --profile full --suite main
+python3 experiments/run.py matrix --binary bin/batchlab --out var/comparison-new --profile full --suite sensitivity
+python3 experiments/fault_sweep.py --binary bin/batchlab --out var/comparison-new --profile full
+python3 experiments/run.py summary --out var/comparison-new
+```
+
+The full campaign runs serially. Its 170 main trials include actual 0.5, 2, 5, 15 and 30 second restart waits. The configured main waits alone total 17 minutes 30 seconds. Twenty sensitivity trials and 50 separate injected-fault correctness schedules follow, alongside additional failure-free controls. The runner records the binary and script digests, machine, Python version, planned fault, seed, actual event order, and results. Its summary reports medians, ranges and denominators. Interrupting a trial can leave an incomplete run directory. Use a new directory for a fresh campaign.
+
+The [experiment guide](experiments/README.md) defines each phase, the failpoints and the audit checks.
+
+## Development checks
 
 ```sh
 gofmt -l cmd internal
 go vet ./...
-go test ./...
+go test -race ./...
+python3 -m unittest discover -s experiments -v
+BATCHLAB_BIN="$PWD/bin/batchlab" python3 -m unittest discover -s experiments -v
 ```
 
-To exercise the selection rule directly, run
-`go test -v ./internal/state -run TestSelectKeepsFirstWinner`.
-The test offers A and then B for the same partition. Both calls return A,
-and only the first reports a new selection. Other jobs and partitions choose
-their own winners.
-
-## Intended experiment
-
-The planned workload uses three worker processes to parse generated access
-logs, count records by endpoint, and group endpoints by error-rate bucket.
-The same workload, workers, storage assumptions, and fault injector will be
-used with each coordinator design. All processes run on one host.
-
-The central distinction is between repeated execution and accepted results.
-Tasks may execute more than once. Immutable attempt outputs and a committed
-manifest are intended to select one accepted attempt per final partition.
-The project will measure process-level resilience; host failure, disk loss,
-Byzantine behavior, and arbitrary network partitions are outside its core scope.
-
-## Recommended implementation direction
-
-Use Go with HTTP/JSON RPC from the standard library, local worker directories,
-a shared input/output directory, and a shared deterministic application state
-machine behind the three coordinator backends. Use an existing Raft library
-rather than implement consensus. The recommended libraries for the first
-integration spike are [HashiCorp Raft](https://pkg.go.dev/github.com/hashicorp/raft)
-and its [BoltDB v2 store](https://pkg.go.dev/github.com/hashicorp/raft-boltdb/v2).
-They are recommendations and are not installed or validated in this starter.
-Select compatible tagged versions, verify the required Go version, and retain
-`go.mod` and `go.sum` when the spike is implemented.
-
-Raft's commit/apply and leader-read contracts must be checked in that spike
-before relying on them. A library state flag alone is insufficient evidence
-that a paused former leader can safely serve final results.
-
-`cmd/batchlab` contains the CLI and `internal/state` contains the selection rule. Put generated inputs, state, outputs, and experiment evidence
-under ignored `var/`. Future tracked reports should contain reviewed summaries
-and reproducible commands, rather than every generated run directory.
-
-## Delivery status
-
-The intended deliverables are runnable source, automated experiments, a short
-report, and recorded demonstrations with timelines derived from real events.
-No recovery results or performance conclusions exist yet. Repository publication,
-release tags, report submission, and recording uploads are separate delivery
-actions to perform when requested.
+The opt-in Python tests start child processes and inject real faults. Use an available loopback interface. The baseline and WAL modes share worker storage assumptions with Raft. All processes live on one host. The findings describe process failure with surviving disks and shared final output storage.
