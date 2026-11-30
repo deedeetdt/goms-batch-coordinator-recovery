@@ -14,11 +14,11 @@ import (
 )
 
 type Config struct {
-	Mode    string
-	Dir     string
-	ID      int
-	Peers   []string
-	Timeout time.Duration
+	Mode    string        `json:"mode"`
+	Dir     string        `json:"dir"`
+	ID      int           `json:"id"`
+	Peers   []string      `json:"peers"`
+	Timeout time.Duration `json:"timeout"`
 }
 
 type Command struct {
