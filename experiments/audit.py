@@ -90,6 +90,17 @@ def evaluate(root, cfg, state, trace):
             missing.append("fault was not confirmed")
         if not events("gate_enter"):
             missing.append("named failpoint was not reached")
+    if cfg.get("after_tasks"):
+        sent = events("fault_sent")
+        gates = [e for e in events("gate_enter") if e.get("label") == "completed_tasks"]
+        if not sent or len(gates) != 1:
+            missing.append("missing task-count crash evidence")
+        else:
+            completed = [e for e in events("task_done") if e["seq"] < sent[0]["seq"]]
+            if (not completed or len(completed) != cfg["after_tasks"]
+                    or completed[-1]["seq"] != gates[0]["source"]
+                    or gates[0]["seq"] >= sent[0]["seq"]):
+                issues.append("coordinator crash missed the planned task boundary")
     if fault == "worker" and events("fault_confirmed"):
         killed = events("fault_confirmed")[0]
         if not any(e.get("part") == killed["part"] and e.get("stage") == "map"

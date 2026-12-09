@@ -235,6 +235,8 @@ class Run:
         self.ready()
         if fault == "worker":
             gate = self.t.gate("completed_map", "task_done", c["ordinal"], lambda e: e["stage"] == "map")
+        elif fault == "coord" and c.get("after_tasks"):
+            gate = self.t.gate("completed_tasks", "task_done", c["after_tasks"])
         elif fault in ("coord", "pause"):
             gate = self.t.gate("durable_selection", "selected", c["ordinal"])
         elif fault in ("lost-ack", "quorum"):
