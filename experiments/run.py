@@ -183,7 +183,13 @@ def main():
             p.add_argument("--visual", action="store_true", help="open a live, step-by-step browser walkthrough")
             p.add_argument("--no-open", action="store_true", help="with --visual, print the page location without launching a browser")
             p.add_argument("--fault", choices=FAULTS, default="none")
-            p.add_argument("--mode", choices=list("ABC"), default="B")
+            p.add_argument("--mode", choices=list("ABCD"), default="B")
+            p.add_argument("--after-tasks", type=int, choices=range(1, 9),
+                           help="kill the coordinator after this many completed tasks")
+            p.add_argument("--risk", type=float, help="D: estimated chance of a coordinator crash per job")
+            p.add_argument("--restart-estimate", type=float, help="D: forecast restart wait in seconds")
+            p.add_argument("--recovery-target", type=float, help="D: penalize recovery beyond this many seconds")
+            p.add_argument("--calibration", type=Path, help="D: use an alternate measured profile")
             p.add_argument("--delay", type=float, default=.5)
             p.add_argument("--ordinal", type=int, choices=[1,2,3], default=1)
         else:
@@ -195,17 +201,36 @@ def main():
             p.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     if args.cmd == "one":
+        decision = None
+        if args.after_tasks is not None and (args.fault != "coord" or args.ordinal != 1):
+            parser.error("--after-tasks requires --fault coord and replaces the selection ordinal")
+        if args.mode == "D":
+            from adaptive import DEFAULT_PROFILE, choose
+            if args.fault not in ("none", "coord") or args.timeout_ms != 200:
+                parser.error("D supports none or coord with the calibrated 200 ms timeout")
+            if args.risk is None or args.restart_estimate is None:
+                parser.error("D requires --risk and --restart-estimate")
+            profile = json.loads((args.calibration or DEFAULT_PROFILE).read_text())
+            decision = choose(profile, args.rows, args.risk, args.restart_estimate, args.recovery_target)
+            args.mode = decision["selected"]
+            print(f"D selected {args.mode} before launch", file=sys.stderr)
+        elif any(v is not None for v in (args.risk, args.restart_estimate, args.recovery_target, args.calibration)):
+            parser.error("adaptive options require --mode D")
         if args.fault in ("pause","quorum") and args.mode != "C" or args.fault == "lost-ack" and args.mode == "A":
             parser.error("fault incompatible with mode")
         if args.ordinal == 3 and args.fault in ("pause","coord","lost-ack","quorum"):
             parser.error("select a pre-completion ordinal of 1 or 2")
-        if args.delay < 0:
+        if not 0 <= args.delay < float("inf"):
             parser.error("delay must be nonnegative")
         delay = args.delay if args.mode in "AB" and args.fault in ("coord","lost-ack") else 0
         binary = args.binary.resolve()
         c = dict(id=args.out.name, suite="one", mode=args.mode, fault=args.fault, delay=delay, ordinal=args.ordinal,
                  timeout_ms=args.timeout_ms, seed=args.seed, input_seed=args.input_seed, rows=args.rows,
                  deadline_s=args.deadline+delay)
+        if args.after_tasks is not None:
+            c["after_tasks"] = args.after_tasks
+        if decision:
+            c["decision"] = decision
         if args.no_open and not args.visual:
             parser.error("--no-open requires --visual")
         view = None
@@ -219,6 +244,8 @@ def main():
             if view:
                 view.finish(result)
         write_json(args.out/"environment.json", metadata(binary))
+        if decision:
+            result["decision"] = decision
         print(json.dumps(result, indent=2))
         return int(result["status"] != "pass")
     if args.cmd == "matrix":

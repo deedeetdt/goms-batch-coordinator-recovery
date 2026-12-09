@@ -1,0 +1,579 @@
+{
+  "cases": [
+    {
+      "costs_ms": {
+        "A": 381.387,
+        "B": 365.34999999999997,
+        "C": 566.5636666666667,
+        "D": 365.34999999999997,
+        "double_wait": 365.34999999999997,
+        "half_risk": 365.34999999999997,
+        "half_wait": 365.34999999999997
+      },
+      "delay_s": 0.1,
+      "risk": 0,
+      "rows": 600,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 409.86780000000005,
+        "B": 382.44803333333334,
+        "C": 618.2519777777778,
+        "D": 382.44803333333334,
+        "double_wait": 382.44803333333334,
+        "half_risk": 382.44803333333334,
+        "half_wait": 382.44803333333334
+      },
+      "delay_s": 0.1,
+      "risk": 0.1,
+      "rows": 600,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 523.791,
+        "B": 450.8401666666666,
+        "C": 825.0052222222222,
+        "D": 450.8401666666666,
+        "double_wait": 450.8401666666666,
+        "half_risk": 450.8401666666666,
+        "half_wait": 450.8401666666666
+      },
+      "delay_s": 0.1,
+      "risk": 0.5,
+      "rows": 600,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 666.195,
+        "B": 536.3303333333333,
+        "C": 1083.4467777777777,
+        "D": 536.3303333333333,
+        "double_wait": 536.3303333333333,
+        "half_risk": 536.3303333333333,
+        "half_wait": 536.3303333333333
+      },
+      "delay_s": 0.1,
+      "risk": 1,
+      "rows": 600,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 381.387,
+        "B": 365.34999999999997,
+        "C": 566.5636666666667,
+        "D": 365.34999999999997,
+        "double_wait": 365.34999999999997,
+        "half_risk": 365.34999999999997,
+        "half_wait": 365.34999999999997
+      },
+      "delay_s": 1.5,
+      "risk": 0,
+      "rows": 600,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 552.4470000000001,
+        "B": 524.9524666666666,
+        "C": 618.2519777777778,
+        "D": 524.9524666666666,
+        "double_wait": 618.2519777777778,
+        "half_risk": 524.9524666666666,
+        "half_wait": 524.9524666666666
+      },
+      "delay_s": 1.5,
+      "risk": 0.1,
+      "rows": 600,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 1236.6870000000001,
+        "B": 1163.3623333333333,
+        "C": 825.0052222222222,
+        "D": 825.0052222222222,
+        "double_wait": 825.0052222222222,
+        "half_risk": 825.0052222222222,
+        "half_wait": 1163.3623333333333
+      },
+      "delay_s": 1.5,
+      "risk": 0.5,
+      "rows": 600,
+      "selected": "C"
+    },
+    {
+      "costs_ms": {
+        "A": 2091.987,
+        "B": 1961.3746666666666,
+        "C": 1083.4467777777777,
+        "D": 1083.4467777777777,
+        "double_wait": 1083.4467777777777,
+        "half_risk": 1083.4467777777777,
+        "half_wait": 1083.4467777777777
+      },
+      "delay_s": 1.5,
+      "risk": 1,
+      "rows": 600,
+      "selected": "C"
+    },
+    {
+      "costs_ms": {
+        "A": 556.374,
+        "B": 568.1456666666667,
+        "C": 806.7326666666667,
+        "D": 556.374,
+        "double_wait": 556.374,
+        "half_risk": 556.374,
+        "half_wait": 556.374
+      },
+      "delay_s": 0.1,
+      "risk": 0,
+      "rows": 60000,
+      "selected": "A"
+    },
+    {
+      "costs_ms": {
+        "A": 602.7536222222222,
+        "B": 584.8819333333333,
+        "C": 855.7067,
+        "D": 584.8819333333333,
+        "double_wait": 584.8819333333333,
+        "half_risk": 602.7536222222222,
+        "half_wait": 584.8819333333333
+      },
+      "delay_s": 0.1,
+      "risk": 0.1,
+      "rows": 60000,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 788.2721111111111,
+        "B": 651.827,
+        "C": 1051.6028333333334,
+        "D": 651.827,
+        "double_wait": 651.827,
+        "half_risk": 651.827,
+        "half_wait": 651.827
+      },
+      "delay_s": 0.1,
+      "risk": 0.5,
+      "rows": 60000,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 1020.1702222222223,
+        "B": 735.5083333333333,
+        "C": 1296.473,
+        "D": 735.5083333333333,
+        "double_wait": 735.5083333333333,
+        "half_risk": 735.5083333333333,
+        "half_wait": 735.5083333333333
+      },
+      "delay_s": 0.1,
+      "risk": 1,
+      "rows": 60000,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 556.374,
+        "B": 568.1456666666667,
+        "C": 806.7326666666667,
+        "D": 556.374,
+        "double_wait": 556.374,
+        "half_risk": 556.374,
+        "half_wait": 556.374
+      },
+      "delay_s": 1.5,
+      "risk": 0,
+      "rows": 60000,
+      "selected": "A"
+    },
+    {
+      "costs_ms": {
+        "A": 738.1001,
+        "B": 726.0267666666667,
+        "C": 855.7067,
+        "D": 726.0267666666667,
+        "double_wait": 726.0267666666667,
+        "half_risk": 738.1001,
+        "half_wait": 726.0267666666667
+      },
+      "delay_s": 1.5,
+      "risk": 0.1,
+      "rows": 60000,
+      "selected": "B"
+    },
+    {
+      "costs_ms": {
+        "A": 1465.0045,
+        "B": 1357.5511666666669,
+        "C": 1051.6028333333334,
+        "D": 1051.6028333333334,
+        "double_wait": 1051.6028333333334,
+        "half_risk": 1357.5511666666669,
+        "half_wait": 1357.5511666666669
+      },
+      "delay_s": 1.5,
+      "risk": 0.5,
+      "rows": 60000,
+      "selected": "C"
+    },
+    {
+      "costs_ms": {
+        "A": 2373.6349999999998,
+        "B": 2146.956666666667,
+        "C": 1296.473,
+        "D": 1296.473,
+        "double_wait": 1296.473,
+        "half_risk": 1296.473,
+        "half_wait": 1296.473
+      },
+      "delay_s": 1.5,
+      "risk": 1,
+      "rows": 60000,
+      "selected": "C"
+    }
+  ],
+  "mean_ms": {
+    "A": 896.5270222222223,
+    "B": 818.0657,
+    "C": 887.9728555555555,
+    "D": 668.2994291666666,
+    "double_wait": 674.1306486111112,
+    "half_risk": 689.2927638888889,
+    "half_wait": 708.5685194444444
+  },
+  "timings": [
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 381.387,
+      "mode": "A",
+      "recovery_ms": 475.8106666666667,
+      "repeated": 1,
+      "rows": 600,
+      "tasks": 1
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 381.387,
+      "mode": "A",
+      "recovery_ms": 494.476,
+      "repeated": 4,
+      "rows": 600,
+      "tasks": 4
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 381.387,
+      "mode": "A",
+      "recovery_ms": 504.26300000000003,
+      "repeated": 8,
+      "rows": 600,
+      "tasks": 8
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 365.34999999999997,
+      "mode": "B",
+      "recovery_ms": 469.70733333333334,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 1
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 365.34999999999997,
+      "mode": "B",
+      "recovery_ms": 363.948,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 4
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 365.34999999999997,
+      "mode": "B",
+      "recovery_ms": 215.335,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 8
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 566.5636666666667,
+      "mode": "C",
+      "recovery_ms": 1026.7506666666668,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 1
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 566.5636666666667,
+      "mode": "C",
+      "recovery_ms": 970.4676666666667,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 4
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 566.5636666666667,
+      "mode": "C",
+      "recovery_ms": 664.952,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 8
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 381.387,
+      "mode": "A",
+      "recovery_ms": 1889.8666666666668,
+      "repeated": 1,
+      "rows": 600,
+      "tasks": 1
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 381.387,
+      "mode": "A",
+      "recovery_ms": 1975.382,
+      "repeated": 4,
+      "rows": 600,
+      "tasks": 4
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 381.387,
+      "mode": "A",
+      "recovery_ms": 1886.1863333333333,
+      "repeated": 8,
+      "rows": 600,
+      "tasks": 8
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 365.34999999999997,
+      "mode": "B",
+      "recovery_ms": 1901.6566666666665,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 1
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 365.34999999999997,
+      "mode": "B",
+      "recovery_ms": 1771.3713333333333,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 4
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 365.34999999999997,
+      "mode": "B",
+      "recovery_ms": 1693.511,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 8
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 566.5636666666667,
+      "mode": "C",
+      "recovery_ms": 1026.7506666666668,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 1
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 566.5636666666667,
+      "mode": "C",
+      "recovery_ms": 970.4676666666667,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 4
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 566.5636666666667,
+      "mode": "C",
+      "recovery_ms": 664.952,
+      "repeated": 0,
+      "rows": 600,
+      "tasks": 8
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 556.374,
+      "mode": "A",
+      "recovery_ms": 680.6193333333333,
+      "repeated": 1,
+      "rows": 60000,
+      "tasks": 1
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 556.374,
+      "mode": "A",
+      "recovery_ms": 821.0749999999999,
+      "repeated": 4,
+      "rows": 60000,
+      "tasks": 4
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 556.374,
+      "mode": "A",
+      "recovery_ms": 653.9806666666667,
+      "repeated": 8,
+      "rows": 60000,
+      "tasks": 8
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 568.1456666666667,
+      "mode": "B",
+      "recovery_ms": 660.799,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 1
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 568.1456666666667,
+      "mode": "B",
+      "recovery_ms": 446.657,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 4
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 568.1456666666667,
+      "mode": "B",
+      "recovery_ms": 225.34633333333332,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 8
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 806.7326666666667,
+      "mode": "C",
+      "recovery_ms": 1233.4606666666666,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 1
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 806.7326666666667,
+      "mode": "C",
+      "recovery_ms": 1008.1709999999999,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 4
+    },
+    {
+      "delay_s": 0.1,
+      "healthy_ms": 806.7326666666667,
+      "mode": "C",
+      "recovery_ms": 757.5873333333333,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 8
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 556.374,
+      "mode": "A",
+      "recovery_ms": 2096.4883333333332,
+      "repeated": 1,
+      "rows": 60000,
+      "tasks": 1
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 556.374,
+      "mode": "A",
+      "recovery_ms": 2090.3876666666665,
+      "repeated": 4,
+      "rows": 60000,
+      "tasks": 4
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 556.374,
+      "mode": "A",
+      "recovery_ms": 2088.7593333333334,
+      "repeated": 8,
+      "rows": 60000,
+      "tasks": 8
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 568.1456666666667,
+      "mode": "B",
+      "recovery_ms": 2050.414333333333,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 1
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 568.1456666666667,
+      "mode": "B",
+      "recovery_ms": 1854.8566666666666,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 4
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 568.1456666666667,
+      "mode": "B",
+      "recovery_ms": 1658.847,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 8
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 806.7326666666667,
+      "mode": "C",
+      "recovery_ms": 1233.4606666666666,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 1
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 806.7326666666667,
+      "mode": "C",
+      "recovery_ms": 1008.1709999999999,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 4
+    },
+    {
+      "delay_s": 1.5,
+      "healthy_ms": 806.7326666666667,
+      "mode": "C",
+      "recovery_ms": 757.5873333333333,
+      "repeated": 0,
+      "rows": 60000,
+      "tasks": 8
+    }
+  ]
+}

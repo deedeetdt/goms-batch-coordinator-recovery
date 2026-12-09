@@ -19,6 +19,8 @@ class VisualRun:
         self.root = root
         self.cfg = {k: cfg[k] for k in ("mode", "fault", "delay")}
         self.page = root / "visual.html"
+        if "decision" in cfg:
+            self.cfg["decision"] = cfg["decision"]
         self.publish()
         self.page.write_text(self.template, encoding="utf-8")
         print(f"Visual walkthrough: {self.page.as_uri()}", file=sys.stderr, flush=True)

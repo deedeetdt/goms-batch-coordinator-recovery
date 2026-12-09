@@ -224,7 +224,9 @@ function syncLog(frame){
 function render(){
  const f=frames[index];if(!f)return;
  $('title').textContent=f.title;$('caption').textContent=f.caption;draw(f.state);syncLog(f);
- $('config').textContent=modes[trial.config.mode]+'  /  '+faults[trial.config.fault];
+ const policy=trial.config.decision;
+ const prefix=policy?'D chose '+policy.selected+' · '+(policy.risk*100).toFixed(1)+'% risk · '+policy.restart_estimate_s+' s forecast / ':'';
+ $('config').textContent=prefix+modes[trial.config.mode]+'  /  '+faults[trial.config.fault];
  $('step').textContent=f.event?'Event '+f.event.seq:index===0?'Start':'Audit';$('clock').textContent=(f.ms/1000).toFixed(3)+' s';
  $('seek').max=frames.length-1;$('seek').value=index;$('prev').disabled=index===0;$('next').disabled=index===frames.length-1;
  $('play').textContent=playing?'Pause':trial.finished && index===frames.length-1?'Replay':'Play';
