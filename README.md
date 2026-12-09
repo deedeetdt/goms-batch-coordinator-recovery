@@ -8,6 +8,19 @@ Run a deterministic batch job on three workers, interrupt a process, and inspect
 | B · Write-ahead log | The restarted coordinator replays synced decisions, advances the worker epoch, and reconciles its job with surviving worker inventories. |
 | C · Raft | Two surviving replicas elect a leader. It commits a higher epoch, reconciles workers, and serves results through a leadership check and an applied-state barrier. |
 
+## Method D · Adaptive selection
+
+Python chooses A, B or C before starting a job. The [adaptive study](docs/adaptive-study.md) compares the choices across two workload sizes and three coordinator crash points. [PowerPoint with notes](docs/adaptive-recovery-20min.pptx) · [PDF slides](docs/adaptive-recovery-20min.pdf) · [Slide 8 replay](docs/paused-leader-demo.html)
+
+```sh
+go build -trimpath -buildvcs=false -o bin/batchlab ./cmd/batchlab
+python3 experiments/run.py one --binary bin/batchlab --mode D --rows 600 \
+  --risk 0.5 --restart-estimate 1.5 --fault coord --after-tasks 4 \
+  --delay 1.5 --visual --out var/adaptive-demo
+```
+
+Use a fresh output directory for each run. The supplied profile supports 600 or 60,000 records and a 200 ms timeout. D accepts `--fault none` or `--fault coord`. The risk is a per-job probability from zero to one. The restart forecast and actual injected wait are in seconds. At 600 rows, changing only `--risk` from 0.5 to 0.1 switches this forecast from C to B. The chosen mode and scores appear in `config.json` and the terminal result. Add `--recovery-target 1` to penalize recovery beyond one second. A coordinator crash can target any completed task count from 1 through 8 via `--after-tasks`. Omitting it retains the original selection failpoint.
+
 ## Results and demonstrations
 
 Open the [three-way recovery replay](docs/compare.html) locally in a browser. It starts one second after the crash. Change the A/B restart delay from 2 s to 0.5 s to see which clients have a result by then. Reset and press Play to follow the recovery from the crash. Each bar shows one recorded trial, and each dot represents a trial that met the selected time limit when filled. The comparison uses 110 archived coordinator-crash trials. Rebuild the embedded measurements with `python3 tools/compare.py` after verifying the archive.

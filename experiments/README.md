@@ -9,7 +9,9 @@ python3 experiments/run.py one --binary bin/batchlab --out var/first-retry --mod
 python3 experiments/run.py check --out var/first-retry
 ```
 
-The modes are A (memory), B (write-ahead log), and C (three Raft replicas). All modes support `none`, `worker`, and `coord`. B and C add `lost-ack`. Only C supports `pause` and `quorum`. The input defaults to 600 records generated with seed 17. Use `--rows` and `--input-seed` to change these. A separate schedule seed `--seed` controls choices such as the worker targeted by a stale request. For a single trial, choose `--ordinal 1` or `2` for the first or second matching failpoint. Worker failures can also target the third completed map.
+For Method D, see the [adaptive study](../docs/adaptive-study.md) and [runner example](../README.md). For coordinator crashes, --after-tasks accepts a completed task count from 1 through 8.
+
+The fixed modes are A (memory), B (write-ahead log), and C (three Raft replicas). All three fixed modes support `none`, `worker`, and `coord`. B and C add `lost-ack`. Only C supports `pause` and `quorum`. The input defaults to 600 records generated with seed 17. Use `--rows` and `--input-seed` to change these. A separate schedule seed `--seed` controls choices such as the worker targeted by a stale request. For a single trial, choose `--ordinal 1` or `2` for the first or second matching failpoint. Worker failures can also target the third completed map.
 
 ## Timing and correctness runs
 
