@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batchlab · Recovery walkthrough</title>
+<style>
+:root{color-scheme:light;--paper:#faf9f5;--ink:#14393c;--muted:#4c6462;--line:#cbd9d2;--green:#126a53;--red:#a34332;--blue:#285e85}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.4 'Atkinson Hyperlegible Next',system-ui,sans-serif}
+main{max-width:1390px;margin:auto;padding:22px clamp(16px,4vw,54px)}header,.controls,.status,.legend{display:flex;align-items:center;gap:14px;flex-wrap:wrap}header{border-bottom:1px solid var(--line);padding:0 0 14px;justify-content:space-between}h1{font:600 clamp(23px,3vw,35px) Georgia,serif;margin:0}.status{gap:8px;font-size:.9rem;color:var(--muted)}.dot{width:9px;height:9px;border-radius:100%;background:var(--green)}.dot.done{background:var(--blue)}
+#config{color:var(--green);font-weight:650;margin:20px 0 4px}h2{font:500 clamp(27px,4vw,45px)/1.1 Georgia,serif;margin:6px 0 8px}#caption{margin:0;color:var(--muted);min-height:2.9em;max-width:65em}
+svg{display:block;width:100%;max-height:39vh;min-height:200px;margin:3px auto 5px}.wire{stroke:#cad7d2;stroke-width:2;fill:none}.active{stroke:var(--green);stroke-width:4;stroke-dasharray:10 6;animation:flow 1.1s linear infinite}@keyframes flow{to{stroke-dashoffset:-32}}
+.node{fill:#eef2ef;stroke:#81958a;stroke-width:2}.leader{fill:#d4ebde;stroke:var(--green);stroke-width:4}.busy{fill:#daeaf4;stroke:var(--blue);stroke-width:3}.down{fill:#fae4de;stroke:var(--red);stroke-width:3;stroke-dasharray:6 4}.idle{fill:#faf9f5;stroke:#b8c5be;stroke-dasharray:4 4}.nodeName,.nodeState{font-family:system-ui,sans-serif;text-anchor:middle;fill:var(--ink)}.nodeName{font-weight:700;font-size:19px}.nodeState{font-size:15px}
+.legend{justify-content:center;margin:6px 0 18px;gap:18px}.stage{font-size:.88rem}.cells{display:inline-flex;gap:3px;margin-left:6px}.cell{width:12px;height:12px;display:inline-block;border:1px solid #81958a;border-radius:2px}.cell.ok{background:var(--green)}
+.controls{padding:14px 0;border-top:1px solid var(--line);gap:8px}button,select{font:inherit;background:transparent;color:var(--ink);border:1px solid #8fa59b;border-radius:7px;padding:8px 13px;cursor:pointer}button:disabled{opacity:.42;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #c86e2e;outline-offset:2px}#play{background:var(--ink);color:white;min-width:95px}#follow{margin-left:auto}.track{display:flex;align-items:center;gap:12px;color:var(--muted);font-variant-numeric:tabular-nums}input{flex:1;min-width:30px;accent-color:var(--green)}#step{min-width:10ch}#clock{min-width:7ch;text-align:right}#audit{font-size:.92rem;color:var(--muted);padding-top:8px}
+.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(375px,1fr);gap:clamp(18px,3vw,48px);margin:14px 0 18px;align-items:center}
+.scene{min-width:0}
+.trace{border-left:1px solid var(--line);padding-left:20px;min-width:0}
+.trace header{padding:0 0 10px;gap:5px}
+.trace h3{font:600 22px Georgia,serif;margin:0}
+#position{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+#events{height:clamp(245px,38vh,420px);overflow:auto;overscroll-behavior:contain;position:relative}
+.entry{display:grid;grid-template-columns:73px 1fr;gap:0 10px;align-items:baseline;text-align:left;width:100%;border:none;border-bottom:1px solid #dce4de;border-left:4px solid transparent;border-radius:0;padding:9px 8px;font:14px/1.45 Menlo,monospace;overflow-wrap:anywhere}
+.entry span{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+.entry small{grid-column:2;font:14px/1.45 system-ui,sans-serif;color:var(--muted)}
+.entry:hover{background:#edf2ed}
+.entry:focus-visible{outline-offset:-3px}
+.entry[aria-current]{background:#d9eee3;border-left-color:var(--green)}
+.entry[aria-current] strong{color:var(--green)}
+.entry.fault strong{color:var(--red)}
+.entry.fault[aria-current]{background:#fbe6df;border-color:var(--red)}
+details{font-size:14px;color:var(--muted);padding:9px 0 0}
+summary{cursor:pointer}
+pre{max-height:175px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;margin:8px 0}
+@media(max-width:850px){
+ .workspace{grid-template-columns:1fr;gap:4px;margin:0 0 10px}
+ .trace{border-left:0;padding:0}
+ #events{height:150px}
+ .trace h3{font-size:19px}
+ .trace header{padding-bottom:5px}
+ .legend{margin-bottom:8px}
+ #config{margin-top:9px}
+ .entry{padding:6px 5px}
+}
+@media(max-width:600px){main{padding-top:14px}svg{min-height:160px;max-height:255px}.legend{gap:10px}.nodeState{font-size:18px}.nodeName{font-size:22px}#follow{margin:0}button,select{padding:7px 10px}.controls{gap:6px}#caption{min-height:4em}}
+@media(prefers-reduced-motion:reduce){.active{animation:none}}
+</style>
+<main><header><h1>Batch coordinator recovery</h1><span class="status"><i class="dot" id="dot"></i><span id="status">Connecting to run…</span></span></header>
+<p id="config"></p><h2 id="title">Starting the experiment</h2><p id="caption">Waiting for the first process event.</p>
+<div class="workspace"><section class="scene" aria-label="Cluster diagram">
+<svg viewBox="0 0 630 270" role="img" aria-label="Coordinator and worker states at the selected event" id="diagram"></svg>
+<div class="legend" id="tasks" aria-label="Logical tasks observed finishing in this job"></div>
+</section>
+<aside class="trace" aria-label="Recorded events">
+ <header><h3>Event log</h3><span id="position"></span></header>
+ <div id="events" aria-label="Select an event to view the cluster at that moment"></div>
+ <details id="details" hidden><summary>Raw event</summary><pre id="raw"></pre></details>
+</aside></div>
+<div class="controls"><button id="prev">← Back</button><button id="play">Pause</button><button id="next">Next →</button>
+<select id="speed" aria-label="Walkthrough speed"><option value="2400">Slower</option><option value="1350" selected>Normal</option><option value="580">Faster</option></select><button id="follow">Follow live</button></div>
+<div class="track"><span id="step">Step 0 of 0</span><input type="range" id="seek" min="0" max="0" value="0" aria-label="Walkthrough step"><span id="clock">0.000 s</span></div><p id="audit"></p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const modes={A:'A · Memory',B:'B · Disk log',C:'C · Raft'};
+const faults={none:'No fault',worker:'Worker crash',coord:'Coordinator crash','lost-ack':'Lost reply',pause:'Paused leader',quorum:'Majority loss'};
+const stageName={map:'Parse',reduce:'Count',bucket:'Group'};
+let trial,frames=[],index=0,playing=true,following=false,timer;
+function initial(mode){return {nodes:Object.fromEntries((mode==='C'?['c0','c1','c2','w0','w1','w2']:['c0','w0','w1','w2']).map(k=>[k,'Waiting'])),done:{map:[],reduce:[],bucket:[]},leader:null,link:null,job:null}}
+function buildFrames(data){
+ const state=initial(data.config.mode), out=[];
+ function frame(e,title,caption){out.push({event:e.event ? e : null,ms:e.ms,title,caption,state:JSON.parse(JSON.stringify(state))})}
+ const worker=addr=>{const i=data.workers.indexOf(addr);return i<0?addr:'w'+i};
+ frame({ms:0},'Starting the experiment','Python launches the Go coordinators and workers. Step through the observed events or choose Follow live.');
+ for(const e of data.events){
+  const before=out.length;
+  const c='c'+e.node,w=worker(e.worker),part=e.part,stage=stageName[e.stage];
+  switch(e.event){
+   case 'submit_start':case 'retry_start':
+    frame(e,e.event==='retry_start'?'The client retries submission':'The client submits a job','The client proposes '+e.job+' with request ID '+e.request+'.');break;
+   case 'client_retry':frame(e,'Submission retry returned','HTTP '+e.status+(e.returned_job?' · The coordinator returned '+e.returned_job+'.':''));break;
+   case 'offered':frame(e,'Output '+part+' is ready for selection','The coordinator must decide which attempt wins this partition.');break;
+   case 'gate_enter':frame(e,'The runner reaches a checkpoint','The experiment waits here so the supervisor can trigger the planned failure.');break;
+   case 'fault_sent':frame(e,'The supervisor triggers a fault','The runner has started the '+faults[data.config.fault].toLowerCase()+' scenario and is waiting for confirmation.');break;
+   case 'process_exit':state.nodes[e.process]='Stopped';state.link=null;frame(e,e.process+' exits','The supervisor has confirmed that the process stopped.');break;
+   case 'worker_unavailable':state.nodes[w]='Unavailable';state.link=null;frame(e,w+' is unreachable',e.error);break;
+   case 'process_start':
+    state.nodes[e.process]='Online';frame(e,e.process+' starts',e.process[0]==='w'?'This worker can execute tasks and serve its intermediate files.':'This coordinator process has started.');break;
+   case 'elected':
+    if(data.config.mode==='C'){
+     state.nodes[c]='Elected';state.link=null;
+     frame(e,c+' won the election','This replica reports leadership. It must commit a new leadership generation before dispatching work.');
+    }else frame(e,c+' starts leadership','The single coordinator prepares its next leadership generation.');
+    break;
+   case 'ready':
+    if(state.leader && state.nodes[state.leader]==='Leader')state.nodes[state.leader]='Online';
+    state.leader=c;state.nodes[c]='Leader';state.link=null;
+    frame(e,c+' is ready to lead','Leadership generation '+e.epoch+' is active. The coordinator can now direct work.');break;
+   case 'submitted':
+    if(e.status!==200)break;
+    if(state.job!==e.returned_job)state.done={map:[],reduce:[],bucket:[]};
+    state.job=e.returned_job;frame(e,'Job accepted',state.job+' will run three parse, three count and three grouping tasks.');break;
+   case 'task_start':
+    if(state.nodes[w] && !['Stopped','Paused'].includes(state.nodes[w]))state.nodes[w]='Working';
+    state.link=[c,w];frame(e,'Dispatch to '+w,stage+' task for partition '+part+'. The line shows the coordinator’s dispatch.');break;
+   case 'task_done':
+    if(state.nodes[w]==='Working')state.nodes[w]='Online';state.link=null;
+    if(!state.done[e.stage].includes(part))state.done[e.stage].push(part);
+    frame(e,stage+' task finished',w+' returned its result for partition '+part+'. The squares count distinct tasks observed finishing.');break;
+   case 'selected': case 'held_winner':
+    state.link=null;frame(e,'Output '+part+' has a winner',e.event==='held_winner'?'This choice is recorded before the fault.':{A:'The file choice is in this coordinator’s memory.', B:'The file choice is recorded in the coordinator’s disk log.', C:'The file choice has been committed and applied through Raft.'}[data.config.mode]);break;
+   case 'fault_confirmed':{
+    state.link=null;
+    const targets=e.kind==='quorum'?e.lost.map(i=>'c'+i):[e.kind==='worker'?w:c];
+    for(const id of targets)state.nodes[id]=e.kind==='pause'?'Paused':'Stopped';
+    const subject=targets.join(' and ');let desc;
+    if(e.kind==='worker')desc='Its local intermediate files are unreachable. Surviving workers can rebuild missing work.';
+    else if(e.kind==='quorum')desc='Only one replica remains. It cannot commit a new coordinator decision.';
+    else if(data.config.mode==='C')desc='The survivors must elect a leader before new work can be coordinated.';
+    else desc='The supervisor waits '+data.config.delay+' s before restarting the coordinator.';
+    frame(e,subject+(e.kind==='pause'?' paused':' stopped'),desc);break;}
+   case 'lost_reply':frame(e,'The client lost the reply','The coordinator stopped after saving the choice. The client still needs confirmation.');break;
+   case 'restart_launch':frame(e,'Restarting '+c,data.config.mode==='A'?'A fresh job will run from the beginning.':'The replacement opens the saved write-ahead log.');break;
+   case 'reconciled':
+    frame(e,'Worker inventory checked',e.workers+' reachable workers reported '+e.partitions+' available partitions.');break;
+   case 'retry_selection':frame(e,e.same?'The retry found the same winner':'The retry could not confirm the winner','Selection retry for output '+part+' returned status '+e.status+'.');break;
+   case 'worker_observed':frame(e,w+' saw the new leader’s epoch','This worker has observed leadership generation '+e.epoch+'.');break;
+   case 'resumed':state.nodes[c]='Resumed';frame(e,c+' resumed','The runner now probes the former leader and a worker for stale requests.');break;
+   case 'stale_execute':case 'stale_select':case 'former_result':case 'isolated_result':{
+    const names={stale_execute:'Old dispatch',stale_select:'Old selection',former_result:'Former leader read',isolated_result:'Isolated result read'};
+    frame(e,names[e.event]+(e.rejected?' rejected':' returned'),'Observed response status '+e.status+'.');break;}
+   case 'fresh_select':frame(e,'Selection attempted without a majority','The isolated coordinator returned status '+e.status+'.');break;
+   case 'quorum_restore':frame(e,'Restoring the missing replicas','The runner starts the stopped replicas again.');break;
+   case 'complete':frame(e,'All three output choices are recorded','The coordinator completed the manifest listing the selected files.');break;
+   case 'result_observed':frame(e,'The client sees the result','The client has read the finished manifest. The audit checks bytes and decision history.');break;
+   case 'run_error':frame(e,'The trial encountered an error',e.detail);break;
+  }
+  if(out.length===before)frame(e,e.event.replaceAll('_',' '),e.error || e.detail || eventInfo(e,data));
+ }
+ if(data.finished){
+  state.link=null;
+  const r=data.result, reason=r ? [r.error,...r.violations,...r.missing].filter(Boolean).join(' · ') : 'The runner ended before producing an audit.';
+  frame({ms:out.at(-1).ms},r?'Audit: '+r.status.toUpperCase():'Run interrupted',r?.status==='pass'?'The saved result and decision history passed the checks for this scenario.':reason);
+ }
+ return out;
+}
+const ns='http://www.w3.org/2000/svg';
+function svg(tag,attrs,str){const x=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))x.setAttribute(k,v);if(str!=null)x.textContent=str;$('diagram').append(x)}
+function draw(state){
+ const positions={},nodes=Object.keys(state.nodes),cs=nodes.filter(n=>n[0]==='c');
+ for(const n of nodes){const i=Number(n.slice(1));positions[n]=[n[0]==='c'&&cs.length===1?315:110+i*205,n[0]==='c'?58:214]}
+ $('diagram').replaceChildren();
+ function wire(a,b,active=false){if(!positions[a]||!positions[b])return;const [x1,y1]=positions[a],[x2,y2]=positions[b];svg('line',{x1,y1,x2,y2,class:active?'wire active':'wire'})}
+ for(let i=1;i<cs.length;i++)wire(cs[i-1],cs[i]);
+ if(state.leader && state.nodes[state.leader]==='Leader')for(const w of ['w0','w1','w2'])if(!['Stopped','Unavailable'].includes(state.nodes[w]))wire(state.leader,w);
+ if(state.link)wire(...state.link,true);
+ for(const [id,status] of Object.entries(state.nodes)){
+  const [x,y]=positions[id],type={Waiting:'idle',Working:'busy',Leader:'leader',Stopped:'down',Paused:'down',Unavailable:'down'}[status]||'';
+  svg('circle',{cx:x,cy:y,r:50,class:'node '+type});
+  svg('text',{x,y:y-1,class:'nodeName'},id[0]==='w'?'Worker '+id[1]:'Coord '+id[1]);
+  svg('text',{x,y:y+24,class:'nodeState'},status);
+ }
+ $('tasks').replaceChildren();
+ for(const [stage,name] of Object.entries(stageName)){
+  const span=document.createElement('span');span.className='stage';span.textContent=name+' ';
+  const cells=document.createElement('span');cells.className='cells';cells.setAttribute('aria-label',state.done[stage].length+' of 3 finished');
+  for(let i=0;i<3;i++){const cell=document.createElement('i');cell.className='cell'+(state.done[stage].includes(i)?' ok':'');cells.append(cell)}
+  span.append(cells);$('tasks').append(span);
+ }
+}
+function eventInfo(e,data){
+ const fields=[];
+ if(e.process)fields.push(e.process);
+ if(e.node!=null)fields.push('c'+e.node);
+ if(e.worker){
+  const worker=data.workers.indexOf(e.worker);
+  fields.push(worker<0?e.worker:'w'+worker);
+ }
+ if(e.kind)fields.push(e.kind);
+ if(e.epoch!=null)fields.push('epoch '+e.epoch);
+ if(e.stage)fields.push(e.stage);
+ if(e.part!=null)fields.push('part '+e.part);
+ if(e.status!=null)fields.push(e.event==='process_exit'?'exit '+e.status:'HTTP '+e.status);
+ if(e.label)fields.push(e.label);
+ if(e.returned_job || (!fields.length && e.job))fields.push(e.returned_job || e.job);
+ return fields.join(' · ');
+}
+function buildLog(){
+ const list=$('events');
+ const focused=list.contains(document.activeElement)?document.activeElement.dataset.index:null;
+ const rows=frames.map((frame,i)=>{
+  const e=frame.event;
+  const row=document.createElement('button');
+  row.className='entry';
+  row.dataset.index=i;
+  if(e && (e.rejected || ['fault_confirmed','lost_reply','run_error','failure'].includes(e.event)))row.classList.add('fault');
+  const time=document.createElement('span');
+  time.textContent=(frame.ms/1000).toFixed(3)+' s';
+  const name=document.createElement('strong');
+  name.textContent=e?e.event:frame.title;
+  row.append(time,name);
+  const info=e && eventInfo(e,trial);
+  if(info){
+   const detail=document.createElement('small');
+   detail.textContent=info;
+   row.append(detail);
+  }
+  row.onclick=()=>jump(i);
+  return row;
+ });
+ list.replaceChildren(...rows);
+ if(focused!=null)rows[focused]?.focus({preventScroll:true});
+}
+function syncLog(frame){
+ const list=$('events');
+ const active=list.children[index];
+ const previous=list.querySelector('[aria-current]');
+ if(previous===active)return;
+ previous?.removeAttribute('aria-current');
+ active.setAttribute('aria-current','step');
+ list.scrollTop=active.offsetTop-(list.clientHeight-active.offsetHeight)/2;
+ $('position').textContent=frame.event?'Event '+frame.event.seq+' of '+trial.events.length:index===0?'Start of run':'End of run';
+ $('details').hidden=!frame.event;
+ $('raw').textContent=frame.event?JSON.stringify(frame.event,null,2):'';
+}
+function render(){
+ const f=frames[index];if(!f)return;
+ $('title').textContent=f.title;$('caption').textContent=f.caption;draw(f.state);syncLog(f);
+ $('config').textContent=modes[trial.config.mode]+'  /  '+faults[trial.config.fault];
+ $('step').textContent=f.event?'Event '+f.event.seq:index===0?'Start':'Audit';$('clock').textContent=(f.ms/1000).toFixed(3)+' s';
+ $('seek').max=frames.length-1;$('seek').value=index;$('prev').disabled=index===0;$('next').disabled=index===frames.length-1;
+ $('play').textContent=playing?'Pause':trial.finished && index===frames.length-1?'Replay':'Play';
+ $('follow').disabled=trial.finished||following;
+ $('status').textContent=(trial.finished?'Run finished':'Recording live')+' · '+(following?'Following live':playing?'Guided playback':'Paused');
+ $('dot').className=trial.finished?'dot done':'dot';
+ const duration=trial.result?.metrics?.fault_to_result_ms;
+ $('audit').textContent=trial.finished && index===frames.length-1 && duration!=null
+   ? 'Measured time from fault to finished result: '+(duration/1000).toFixed(3)+' s.'
+   : 'Select an event to pause and inspect the diagram. The experiment runs at its own speed.';
+}
+function schedule(){clearTimeout(timer);if(!playing||following)return;
+ timer=setTimeout(()=>{if(index<frames.length-1)index++;else if(trial?.finished)playing=false;render();schedule()},Number($('speed').value))}
+window.updateTrial=data=>{
+ trial=data;frames=buildFrames(data);buildLog();
+ index=following?frames.length-1:Math.min(index,frames.length-1);
+ if(data.finished && following){following=false;playing=false}
+ render();
+};
+function jump(i){following=false;playing=false;index=Math.max(0,Math.min(frames.length-1,i));render();schedule()}
+$('seek').oninput=e=>jump(Number(e.target.value));$('prev').onclick=()=>jump(index-1);$('next').onclick=()=>jump(index+1);
+$('play').onclick=()=>{if(!trial)return;if(!playing&&trial.finished&&index===frames.length-1)index=0;following=false;playing=!playing;render();schedule()};
+$('speed').onchange=schedule;$('follow').onclick=()=>{if(!trial)return;following=true;playing=true;index=frames.length-1;render();schedule()};
+document.addEventListener('keydown',e=>{if(['INPUT','SELECT','BUTTON','SUMMARY'].includes(e.target.tagName)||!trial)return;
+ if(['ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();if(e.key===' ')$('play').click();else jump(index+(e.key==='ArrowRight'?1:-1))}});
+/* EMBEDDED_TRIAL */
+function poll(){if(trial?.finished)return;const script=document.createElement('script');script.src='visual-data.js?t='+Date.now();
+ script.onload=script.onerror=()=>{script.remove();if(!trial?.finished)setTimeout(poll,150)};
+ document.body.append(script)}
+poll();schedule();
+</script></html>

@@ -10,6 +10,8 @@ Run a deterministic batch job on three workers, interrupt a process, and inspect
 
 ## Results and demonstrations
 
+Open the [three-way recovery replay](docs/compare.html) locally in a browser. It starts one second after the crash. Change the A/B restart delay from 2 s to 0.5 s to see which clients have a result by then. Reset and press Play to follow the recovery from the crash. Each bar shows one recorded trial, and each dot represents a trial that met the selected time limit when filled. The comparison uses 110 archived coordinator-crash trials. Rebuild the embedded measurements with `python3 tools/compare.py` after verifying the archive.
+
 Read the [short report](docs/report.md) for the measured WAL-versus-Raft comparison. Open the [presentation](docs/presentation.html) in a browser for the six-slide walkthrough.
 
 | Recorded demonstration | Evidence |
@@ -35,6 +37,17 @@ go build -trimpath -buildvcs=false -o bin/batchlab ./cmd/batchlab
 python3 experiments/run.py one --binary bin/batchlab --out var/wal-demo --mode B --fault lost-ack
 python3 experiments/run.py check --out var/wal-demo
 ```
+
+To watch an animated, step-by-step diagram while the script runs, add `--visual`:
+
+```sh
+python3 experiments/run.py one --binary bin/batchlab --mode B --fault lost-ack --out var/visual-wal --visual
+python3 experiments/run.py one --binary bin/batchlab --mode C --fault pause --out var/visual-raft --visual
+```
+
+The script opens a local browser page. The event log highlights the entry matching the diagram. Select a row to pause at that event, then expand **Raw event** to inspect its original fields from `events.jsonl`. Guided playback starts at the first event so a subsecond crash is readable. **Follow live** jumps to the newest observed event during a run. **Pause**, **Next**, **Back**, or the slider let you inspect the same trace afterward. The active line shows task dispatch. Raft leadership changes are observed at the coordinator; individual votes are not traced. Task squares count distinct completed tasks for the current job, even if a worker holding data later stops. The clock shows real event time at each step. Browser controls never pause the Go processes.
+
+After the run, open `visual.html` in the output directory for a standalone replay. For headless use add `--no-open` alongside `--visual`. The page location prints on stderr and the usual JSON result stays on stdout. Use the standard runner without `--visual` for timing campaigns.
 
 Choose a new output directory each time. The command generates input, computes the sequential reference, starts real worker and coordinator processes, and holds a selection response at a named failpoint. It kills the WAL coordinator, restarts it, retries and checks the committed history and output bytes. The runner stops its own children. Its exit status is zero when the checks pass.
 

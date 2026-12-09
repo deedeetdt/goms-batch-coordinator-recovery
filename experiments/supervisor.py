@@ -368,11 +368,13 @@ class Run:
         self.threadpool.shutdown(wait=True)
 
 
-def run_one(binary, root, cfg):
+def run_one(binary, root, cfg, *, on_start=None):
     root = root.resolve()
     root.mkdir(parents=True, exist_ok=False)
     cfg = dict(cfg, request="request-1", job="job-1")
     write_json(root/"config.json", cfg)
+    if on_start:
+        on_start(root, cfg)
     trace = Trace(root)
     run = None
     state, error = None, None

@@ -180,6 +180,8 @@ def main():
         p.add_argument("--seed", type=int, default=77117)
         p.add_argument("--deadline", type=float, default=20, help="base run deadline excluding configured restart delay")
         if name == "one":
+            p.add_argument("--visual", action="store_true", help="open a live, step-by-step browser walkthrough")
+            p.add_argument("--no-open", action="store_true", help="with --visual, print the page location without launching a browser")
             p.add_argument("--fault", choices=FAULTS, default="none")
             p.add_argument("--mode", choices=list("ABC"), default="B")
             p.add_argument("--delay", type=float, default=.5)
@@ -204,7 +206,18 @@ def main():
         c = dict(id=args.out.name, suite="one", mode=args.mode, fault=args.fault, delay=delay, ordinal=args.ordinal,
                  timeout_ms=args.timeout_ms, seed=args.seed, input_seed=args.input_seed, rows=args.rows,
                  deadline_s=args.deadline+delay)
-        result = run_one(binary, args.out, c)
+        if args.no_open and not args.visual:
+            parser.error("--no-open requires --visual")
+        view = None
+        if args.visual:
+            from visual import VisualRun
+            view = VisualRun(open_browser=not args.no_open)
+        result = None
+        try:
+            result = run_one(binary, args.out, c, on_start=view.start if view else None)
+        finally:
+            if view:
+                view.finish(result)
         write_json(args.out/"environment.json", metadata(binary))
         print(json.dumps(result, indent=2))
         return int(result["status"] != "pass")

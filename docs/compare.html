@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recovery comparison · Batchlab</title>
+<style>
+:root{--ink:#15393e;--dim:#486261;--line:#cbd8d1;--paper:#faf9f5;--accent:#106d57}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1230px;margin:auto;padding:clamp(16px,3vw,40px)}
+header,.controls,.legend,.time,.summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,.summary{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:500 clamp(30px,3.8vw,52px)/1.1 Georgia,serif}
+header p{margin-top:10px;color:var(--dim)}
+.controls{margin:26px 0 18px;gap:20px}
+button,select,input{font:inherit;cursor:pointer;accent-color:var(--accent);color:inherit}
+select,button{border:1px solid #8fa59b;border-radius:7px;background:transparent;padding:8px 13px}
+select{margin-left:5px}
+button:hover,select:hover{background:#e6eee7}
+:focus-visible{outline:3px solid #bf6327;outline-offset:3px}
+#play{background:var(--ink);color:white;min-width:94px}
+.time{border-block:1px solid var(--line);padding:14px 0}
+.time input{flex:1;min-width:60px}
+output{font-size:24px;font-weight:650;min-width:8ch;text-align:right}
+.legend{color:var(--dim);font-size:14px;margin:16px 0;gap:20px}
+.legend span:before{content:"";display:inline-block;width:13px;height:13px;margin-right:7px;vertical-align:-1px;background:var(--key)}
+.legend .cut:before{background:transparent;border-left:2px dashed var(--ink);width:2px}
+.row{display:grid;grid-template-columns:185px minmax(0,1fr) 163px;align-items:center;gap:22px;border-bottom:1px solid var(--line);padding:19px 0}
+h2{font:600 24px Georgia,serif;color:var(--mode)}
+.muted,small{color:var(--dim);font-size:14px}
+.tasks{display:flex;gap:4px;margin-top:10px}
+.tasks i{width:13px;height:13px;border:1px solid #9aafa6;border-radius:2px}
+.tasks i:nth-child(3n){margin-right:5px}
+.tasks .kept{background:#9abdad;border-color:#85aa9b}
+.tasks .done{background:var(--mode);border-color:var(--mode)}
+.track{position:relative;height:21px;background:#e9ece7;margin:12px 0}
+.bar,.elapsed{position:absolute;left:0;top:0;height:100%}
+.bar{background:var(--mode);opacity:.17}
+.elapsed{background:var(--mode)}
+.cursor{position:absolute;border-left:2px dashed var(--ink);height:37px;top:-8px}
+.phase{font-weight:600}
+.summary b{color:var(--mode)}
+.count{font-size:26px;font-weight:650;color:var(--mode)}
+.dots{display:flex;gap:4px;margin-top:7px}
+.dots i{border-radius:50%;width:10px;height:10px;border:1px solid #899b92}
+.dots .hit{background:var(--mode);border-color:var(--mode)}
+#finding{font:500 clamp(21px,2.1vw,28px)/1.3 Georgia,serif;margin:24px 0 8px}
+footer{color:var(--dim);font-size:14px}
+@media(max-width:850px){
+ .row{grid-template-columns:1fr auto;gap:12px}
+ .timeline{grid-column:1/-1;grid-row:2}
+ .controls{gap:10px;margin:18px 0}
+ .legend{gap:10px}
+ .time{gap:6px}
+ .time button{padding:8px}
+ .count{font-size:20px}
+ .dots{gap:3px}
+ .dots i{width:9px;height:9px}
+ h2{font-size:21px}
+ .summary{font-size:14px;gap:4px}
+}
+</style>
+<main>
+<header><div>
+<h1>Which method finishes in time?</h1>
+<p>The coordinator crashes after seven of nine tasks. Move the clock to see what each client has received.</p>
+</div></header>
+<div class="controls">
+<label>A/B restart delay <select id="delay">
+<option value="0.5">0.5 s</option><option value="2" selected>2 s</option>
+<option value="5">5 s</option><option value="15">15 s</option><option value="30">30 s</option>
+</select></label>
+<label>Recorded trial <select id="trial"></select></label>
+<button id="second">Jump to 1 second</button>
+</div>
+<div class="time">
+<button id="play">Play</button>
+<button id="reset">Reset</button>
+<input id="clock" type="range" min="0" step="0.001" aria-label="Seconds since crash">
+<output id="time" for="clock"></output>
+</div>
+<div class="legend">
+<span style="--key:#9abdad">Saved tasks</span>
+<span style="--key:#15393e">Tasks finished after crash (mode color)</span>
+<span class="cut">Time since crash</span>
+</div>
+<section id="rows" aria-label="Recovery by coordinator mode"></section>
+<p id="finding"></p>
+<footer>Each bar follows one recorded run from the crash signal to the client’s result. The dots count audited results by the selected time across ten runs per mode. All five restart delays share the same ten Raft runs. Playback takes 12 seconds.</footer>
+</main>
+<script type="application/json" id="measurements">{"A0.5":[{"tasks":[601.748,637.893,669.999,700.579,735.542,766.521,811.807,851.403,890.207],"restart_launch":506.44,"elected":537.467,"ready":538.336,"inventory":562.86,"result_observed":891.924},{"tasks":[593.14,623.572,657.761,685.203,713.419,740.302,777.59,818.374,867.074],"restart_launch":506.474,"elected":536.491,"ready":537.352,"inventory":564.652,"result_observed":873.233},{"tasks":[602.168,641.151,684.965,722.198,759.19,793.81,846.513,891.365,933.623],"restart_launch":506.397,"elected":536.75,"ready":537.884,"inventory":566.577,"result_observed":938.385},{"tasks":[604.356,637.667,672.664,701.543,731.821,760.686,798.847,833.519,862.16],"restart_launch":507.054,"elected":535.772,"ready":536.63,"inventory":565.736,"result_observed":879.358},{"tasks":[575.185,604.117,629.166,661.318,689.429,717.02,751.208,783.64,813.869],"restart_launch":501.715,"elected":520.794,"ready":521.342,"inventory":544.6,"result_observed":830.39},{"tasks":[605.131,638.626,672.818,705.483,735.189,765.107,803.761,843.838,889.077],"restart_launch":505.408,"elected":536.28,"ready":537.312,"inventory":569.405,"result_observed":905.73},{"tasks":[613.282,646.652,682.505,715.54,745.447,779.041,819.208,860.886,899.422],"restart_launch":506.468,"elected":540.826,"ready":541.704,"inventory":577.633,"result_observed":917.505},{"tasks":[580.421,610.881,640.701,665.651,690.593,715.585,746.379,778.289,805.615],"restart_launch":506.388,"elected":529.508,"ready":530.162,"inventory":554.585,"result_observed":821.52},{"tasks":[583.502,612.682,643.531,670.564,695.555,719.618,748.453,778.919,810.55],"restart_launch":509.021,"elected":526.968,"ready":527.412,"inventory":554.606,"result_observed":820.421},{"tasks":[585.263,611.527,635.209,659.443,680.412,704.458,734.824,764.463,793.426],"restart_launch":506.179,"elected":525.567,"ready":526.009,"inventory":555.227,"result_observed":805.073}],"A2":[{"tasks":[2086.804,2125.269,2155.819,2174.784,2196.882,2222.819,2262.92,2296.934,2332.221],"restart_launch":2006.462,"elected":2023.771,"ready":2024.138,"inventory":2051.122,"result_observed":2337.585},{"tasks":[2104.828,2135.594,2171.038,2203.061,2241.986,2275.394,2315.804,2356.196,2397.632],"restart_launch":2007.059,"elected":2038.203,"ready":2039.474,"inventory":2070.538,"result_observed":2410.879},{"tasks":[2109.536,2145.161,2187.562,2221.397,2256.301,2288.656,2338.048,2383.66,2430.328],"restart_launch":2006.93,"elected":2037.371,"ready":2038.771,"inventory":2071.759,"result_observed":2438.46},{"tasks":[2091.632,2122.71,2153.351,2178.347,2205.215,2231.351,2265.33,2303.438,2339.526],"restart_launch":2006.201,"elected":2031.153,"ready":2031.763,"inventory":2058.218,"result_observed":2350.747},{"tasks":[2099.162,2132.306,2171.021,2200.965,2234.366,2264.889,2305.619,2341.462,2379.423],"restart_launch":2005.841,"elected":2033.416,"ready":2034.214,"inventory":2064.748,"result_observed":2398.733},{"tasks":[2088.378,2123.345,2156.559,2181.313,2207.454,2235.199,2272.579,2307.518,2339.55],"restart_launch":2006.435,"elected":2026.395,"ready":2026.964,"inventory":2055.278,"result_observed":2355.938},{"tasks":[2096.956,2131.48,2163.881,2196.803,2228.166,2262.818,2303.664,2337.981,2374.359],"restart_launch":2004.112,"elected":2030.347,"ready":2031.167,"inventory":2063.154,"result_observed":2389.772},{"tasks":[2100.558,2133.64,2166.638,2199.089,2230.103,2265.284,2303.391,2343.829,2383.162],"restart_launch":2006.426,"elected":2038.559,"ready":2039.814,"inventory":2067.346,"result_observed":2398.304},{"tasks":[2096.598,2123.53,2152.533,2182.232,2216.067,2245.895,2285.883,2326.304,2361.633],"restart_launch":2005.193,"elected":2034.805,"ready":2035.673,"inventory":2065.482,"result_observed":2381.377},{"tasks":[2099.509,2129.829,2160.232,2192.151,2223.154,2254.4,2294.401,2330.111,2365.549],"restart_launch":2003.013,"elected":2030.655,"ready":2031.609,"inventory":2061.067,"result_observed":2367.918}],"A5":[{"tasks":[5076.847,5110.841,5145.743,5174.844,5216.874,5240.863,5288.839,5317.639,5351.666],"restart_launch":5005.882,"elected":5023.303,"ready":5023.713,"inventory":5047.261,"result_observed":5366.407},{"tasks":[5130.209,5167.407,5205.386,5234.966,5263.031,5296.256,5339.708,5383.78,5421.263],"restart_launch":5011.798,"elected":5046.868,"ready":5047.667,"inventory":5093.82,"result_observed":5429.536},{"tasks":[5117.066,5152.113,5190.419,5219.391,5250.464,5285.381,5329.263,5369.213,5410.33],"restart_launch":5008.676,"elected":5043.977,"ready":5045.232,"inventory":5079.792,"result_observed":5412.723},{"tasks":[5090.622,5126.694,5163.48,5191.486,5223.616,5247.37,5283.299,5322.37,5359.419],"restart_launch":5005.555,"elected":5024.309,"ready":5025.395,"inventory":5052.145,"result_observed":5369.796},{"tasks":[5082.793,5117.737,5148.661,5172.524,5197.004,5223.679,5264.757,5301.603,5337.776],"restart_launch":5006.435,"elected":5030.893,"ready":5031.468,"inventory":5055.251,"result_observed":5357.165},{"tasks":[5115.568,5151.308,5183.366,5216.3,5250.461,5282.882,5321.508,5359.508,5407.58],"restart_launch":5006.431,"elected":5038.242,"ready":5039.398,"inventory":5075.229,"result_observed":5417.368},{"tasks":[5109.064,5138.431,5174.052,5201.412,5233.348,5267.948,5309.715,5348.677,5393.984],"restart_launch":5008.785,"elected":5041.436,"ready":5042.968,"inventory":5076.664,"result_observed":5399.413},{"tasks":[5096.838,5128.877,5159.32,5183.025,5211.096,5236.011,5274.445,5308.373,5348.429],"restart_launch":5006.393,"elected":5032.64,"ready":5033.641,"inventory":5066.169,"result_observed":5366.025},{"tasks":[5081.388,5108.147,5136.254,5160.302,5187.289,5213.252,5248.018,5287.44,5326.713],"restart_launch":5006.469,"elected":5026.819,"ready":5027.257,"inventory":5050.178,"result_observed":5343.774},{"tasks":[5095.202,5126.322,5156.021,5183.211,5211.247,5238.352,5279.666,5320.276,5356.449],"restart_launch":5001.709,"elected":5032.875,"ready":5033.751,"inventory":5063.295,"result_observed":5376.381}],"A15":[{"tasks":[15109.333,15137.961,15164.123,15193.299,15222.907,15252.037,15290.24,15328.009,15368.243],"restart_launch":15006.201,"elected":15038.362,"ready":15039.814,"inventory":15072.966,"result_observed":15385.193},{"tasks":[15127.821,15169.43,15206.514,15241.325,15277.344,15312.971,15357.458,15397.923,15440.064],"restart_launch":15011.58,"elected":15054.459,"ready":15055.476,"inventory":15091.911,"result_observed":15463.376},{"tasks":[15115.084,15157.056,15194.555,15231.202,15264.263,15297.74,15341.61,15386.691,15428.655],"restart_launch":15006.489,"elected":15040.311,"ready":15041.588,"inventory":15076.579,"result_observed":15439.144},{"tasks":[15107.366,15148.126,15182.87,15218.933,15252.769,15284.809,15327.672,15366.287,15407.753],"restart_launch":15006.411,"elected":15038.235,"ready":15039.618,"inventory":15066.831,"result_observed":15426.299},{"tasks":[15106.545,15139.169,15172.355,15200.142,15229.965,15259.171,15297.427,15328.34,15364.071],"restart_launch":15002.627,"elected":15035.651,"ready":15037.061,"inventory":15071.825,"result_observed":15374.881},{"tasks":[15111.153,15147.985,15184.131,15213.768,15247.569,15283.281,15322.239,15367.77,15406.51],"restart_launch":15004.617,"elected":15039.839,"ready":15040.712,"inventory":15073.524,"result_observed":15423.221},{"tasks":[15104.077,15144.834,15180.785,15214.596,15246.13,15278.644,15325.045,15360.574,15411.926],"restart_launch":15005.06,"elected":15033.6,"ready":15034.393,"inventory":15064.343,"result_observed":15422.332},{"tasks":[15102.821,15135.791,15171.904,15204.691,15231.729,15260.733,15299.123,15330.78,15365.693],"restart_launch":15003.75,"elected":15036.631,"ready":15037.802,"inventory":15069.253,"result_observed":15375.972},{"tasks":[15088.19,15122.941,15154.822,15181.119,15204.785,15231.495,15262.567,15301.499,15334.642],"restart_launch":15006.366,"elected":15027.514,"ready":15027.942,"inventory":15051.967,"result_observed":15339.96},{"tasks":[15097.305,15130.356,15162.5,15193.51,15223.537,15257.557,15294.297,15330.805,15363.32],"restart_launch":15006.376,"elected":15026.374,"ready":15026.963,"inventory":15059.106,"result_observed":15370.34}],"A30":[{"tasks":[30117.527,30157.814,30193.065,30218.681,30242.142,30271.627,30307.781,30343.26,30382.177],"restart_launch":30006.449,"elected":30036.788,"ready":30037.539,"inventory":30085.296,"result_observed":30392.756},{"tasks":[30108.14,30141.545,30175.133,30199.166,30230.757,30262.859,30303.003,30339.359,30397.699],"restart_launch":30006.526,"elected":30037.831,"ready":30039.253,"inventory":30067.953,"result_observed":30419.607},{"tasks":[30100.923,30135.729,30172.962,30204.067,30235.634,30266.702,30308.702,30346.427,30384.727],"restart_launch":30006.454,"elected":30035.078,"ready":30035.878,"inventory":30064.585,"result_observed":30390.764},{"tasks":[30138.725,30260.977,30382.843,30482.287,30587.254,30690.067,30817.553,30957.436,31043.749],"restart_launch":30007.198,"elected":30046.153,"ready":30047.174,"inventory":30086.233,"result_observed":31055.984},{"tasks":[30109.997,30149.9,30186.671,30219.71,30250.939,30283.885,30326.65,30366.82,30404.833],"restart_launch":30006.396,"elected":30036.825,"ready":30037.506,"inventory":30071.049,"result_observed":30419.964},{"tasks":[30091.049,30151.169,30178.149,30209.742,30234.986,30261.322,30296.407,30339.757,30373.834],"restart_launch":30005.447,"elected":30024.055,"ready":30024.568,"inventory":30050.105,"result_observed":30379.776},{"tasks":[30103.113,30136.355,30170.158,30201.418,30234.763,30265.578,30305.696,30344.387,30384.428],"restart_launch":30004.891,"elected":30037.581,"ready":30038.416,"inventory":30067.716,"result_observed":30400.504},{"tasks":[30110.504,30145.212,30180.043,30210.043,30238.787,30268.414,30311.267,30345.34,30381.115],"restart_launch":30006.474,"elected":30039.078,"ready":30040.052,"inventory":30072.098,"result_observed":30400.804},{"tasks":[30111.857,30142.827,30177.302,30210.288,30246.766,30281.411,30314.364,30347.12,30375.982],"restart_launch":30006.682,"elected":30033.537,"ready":30039.612,"inventory":30081.19,"result_observed":30392.23},{"tasks":[30098.171,30129.203,30163.327,30192.707,30223.137,30251.527,30287.422,30316.985,30352.437],"restart_launch":30005.439,"elected":30037.011,"ready":30037.954,"inventory":30063.432,"result_observed":30361.384}],"B0.5":[{"tasks":[606.237,646.25],"restart_launch":506.386,"elected":542.576,"ready":546.199,"inventory":572.83,"result_observed":660.625},{"tasks":[636.924,680.24],"restart_launch":506.486,"elected":558.081,"ready":567.253,"inventory":604.764,"result_observed":694.583},{"tasks":[598.96,634.704],"restart_launch":502.136,"elected":525.328,"ready":529.69,"inventory":554.761,"result_observed":653.69},{"tasks":[605.826,639.695],"restart_launch":506.429,"elected":542.538,"ready":546.927,"inventory":572.423,"result_observed":657.799},{"tasks":[616.553,653.399],"restart_launch":506.258,"elected":542.45,"ready":547.172,"inventory":575.092,"result_observed":679.491},{"tasks":[603.636,644.242],"restart_launch":509.005,"elected":539.108,"ready":543.29,"inventory":567.525,"result_observed":661.355},{"tasks":[610.063,652.289],"restart_launch":509.14,"elected":543.908,"ready":547.801,"inventory":572.94,"result_observed":667.959},{"tasks":[594.599,630.812],"restart_launch":505.718,"elected":532.995,"ready":537.093,"inventory":559.864,"result_observed":652.407},{"tasks":[591.943,626.452],"restart_launch":506.192,"elected":536.104,"ready":540.588,"inventory":563.046,"result_observed":649.813},{"tasks":[609.992,650.895],"restart_launch":506.426,"elected":540.732,"ready":544.408,"inventory":572.113,"result_observed":672.396}],"B2":[{"tasks":[2073.58,2107.274],"restart_launch":2003.674,"elected":2026.694,"ready":2029.993,"inventory":2046.426,"result_observed":2115.352},{"tasks":[2119.401,2162.419],"restart_launch":2008.924,"elected":2045.934,"ready":2053.212,"inventory":2079.545,"result_observed":2181.55},{"tasks":[2115.04,2154.542],"restart_launch":2009.448,"elected":2045.669,"ready":2050.403,"inventory":2079.189,"result_observed":2160.955},{"tasks":[2109.764,2147.596],"restart_launch":2008.98,"elected":2037.584,"ready":2043.707,"inventory":2071.142,"result_observed":2164.964},{"tasks":[2111.219,2151.917],"restart_launch":2009.001,"elected":2043.983,"ready":2048.874,"inventory":2075.534,"result_observed":2164.034},{"tasks":[2107.63,2153.367],"restart_launch":2003.747,"elected":2041.892,"ready":2046.687,"inventory":2070.77,"result_observed":2162.041},{"tasks":[2101.864,2141.54],"restart_launch":2006.446,"elected":2040.128,"ready":2043.106,"inventory":2069.664,"result_observed":2159.771},{"tasks":[2092.396,2126.483],"restart_launch":2006.384,"elected":2034.22,"ready":2036.697,"inventory":2061.376,"result_observed":2132.913},{"tasks":[2099.916,2138.036],"restart_launch":2006.324,"elected":2036.766,"ready":2039.733,"inventory":2064.861,"result_observed":2147.396},{"tasks":[2107.765,2152.189],"restart_launch":2006.469,"elected":2040.342,"ready":2045.319,"inventory":2071.036,"result_observed":2167.468}],"B5":[{"tasks":[5110.971,5143.615],"restart_launch":5006.3,"elected":5041.425,"ready":5047.673,"inventory":5072.635,"result_observed":5153.977},{"tasks":[5098.975,5138.055],"restart_launch":5012.751,"elected":5039.254,"ready":5042.102,"inventory":5064.276,"result_observed":5144.868},{"tasks":[5117.925,5162.366],"restart_launch":5009.829,"elected":5046.909,"ready":5056.123,"inventory":5080.716,"result_observed":5171.987},{"tasks":[5098.597,5139.625],"restart_launch":5006.285,"elected":5033.813,"ready":5037.691,"inventory":5064.345,"result_observed":5151.386},{"tasks":[5108.536,5143.294],"restart_launch":5006.48,"elected":5040.327,"ready":5045.319,"inventory":5070.845,"result_observed":5159.501},{"tasks":[5119.806,5152.463],"restart_launch":5007.595,"elected":5048.87,"ready":5052.876,"inventory":5082.248,"result_observed":5171.172},{"tasks":[5118.321,5168.347],"restart_launch":5008.73,"elected":5046.176,"ready":5051.763,"inventory":5079.631,"result_observed":5182.451},{"tasks":[5106.294,5143.285],"restart_launch":5005.384,"elected":5039.197,"ready":5045.763,"inventory":5071.099,"result_observed":5162.752},{"tasks":[5107.01,5146.773],"restart_launch":5006.528,"elected":5038.661,"ready":5042.672,"inventory":5066.56,"result_observed":5154.39},{"tasks":[5103.967,5148.652],"restart_launch":5005.456,"elected":5040.628,"ready":5044.64,"inventory":5068.736,"result_observed":5160.218}],"B15":[{"tasks":[15113.214,15154.286],"restart_launch":15006.541,"elected":15044.451,"ready":15047.918,"inventory":15073.813,"result_observed":15199.721},{"tasks":[15114.688,15160.342],"restart_launch":15009.006,"elected":15044.718,"ready":15047.749,"inventory":15074.924,"result_observed":15183.479},{"tasks":[15106.671,15147.815],"restart_launch":15009.196,"elected":15035.287,"ready":15039.982,"inventory":15068.995,"result_observed":15165.187},{"tasks":[15083.33,15117.175],"restart_launch":15009.019,"elected":15029.363,"ready":15031.983,"inventory":15054.361,"result_observed":15122.894},{"tasks":[15119.108,15162.843],"restart_launch":15006.676,"elected":15045.705,"ready":15050.503,"inventory":15080.739,"result_observed":15182.389},{"tasks":[15094.023,15133.708],"restart_launch":15005.773,"elected":15034.876,"ready":15037.483,"inventory":15060.55,"result_observed":15151.747},{"tasks":[15109.997,15149.704],"restart_launch":15004.753,"elected":15041.056,"ready":15046.712,"inventory":15074.464,"result_observed":15161.4},{"tasks":[15119.763,15164.784],"restart_launch":15006.468,"elected":15044.846,"ready":15049.895,"inventory":15076.203,"result_observed":15189.03},{"tasks":[15112.671,15149.684],"restart_launch":15006.699,"elected":15044.853,"ready":15050.038,"inventory":15075.774,"result_observed":15162.074},{"tasks":[15312.017,15375.51],"restart_launch":15005.929,"elected":15171.723,"ready":15230.91,"inventory":15264.982,"result_observed":15384.189}],"B30":[{"tasks":[30109.127,30146.821],"restart_launch":30006.425,"elected":30037.572,"ready":30042.643,"inventory":30072.279,"result_observed":30170.913},{"tasks":[30125.402,30171.637],"restart_launch":30007.702,"elected":30047.056,"ready":30051.818,"inventory":30081.93,"result_observed":30181.021},{"tasks":[30114.128,30161.341],"restart_launch":30008.642,"elected":30041.257,"ready":30045.827,"inventory":30074.295,"result_observed":30182.23},{"tasks":[30106.441,30151.486],"restart_launch":30006.46,"elected":30045.552,"ready":30050.408,"inventory":30074.78,"result_observed":30169.264},{"tasks":[30104.825,30145.095],"restart_launch":30006.309,"elected":30039.078,"ready":30043.611,"inventory":30069.137,"result_observed":30160.146},{"tasks":[30119.663,30165.701],"restart_launch":30006.564,"elected":30042.428,"ready":30047.219,"inventory":30078.297,"result_observed":30181.494},{"tasks":[30098.769,30136.64],"restart_launch":30005.875,"elected":30032.795,"ready":30036.463,"inventory":30060.958,"result_observed":30152.042},{"tasks":[30136.916,30186.828],"restart_launch":30006.972,"elected":30050.511,"ready":30057.2,"inventory":30091.759,"result_observed":30214.121},{"tasks":[30118.306,30161.771],"restart_launch":30008.164,"elected":30053.645,"ready":30056.552,"inventory":30082.732,"result_observed":30169.523},{"tasks":[30093.271,30130.4],"restart_launch":30006.236,"elected":30030.671,"ready":30033.235,"inventory":30060.812,"result_observed":30147.478}],"C0":[{"tasks":[509.446,585.903],"elected":384.538,"ready":396.354,"inventory":435.52,"result_observed":650.798},{"tasks":[706.065,792.04],"elected":572.107,"ready":585.59,"inventory":635.068,"result_observed":856.373},{"tasks":[555.325,616.374],"elected":435.61,"ready":449.103,"inventory":491.897,"result_observed":655.411},{"tasks":[724.574,798.957],"elected":597.328,"ready":609.373,"inventory":651.739,"result_observed":861.28},{"tasks":[619.556,698.273],"elected":498.997,"ready":515.013,"inventory":561.032,"result_observed":746.611},{"tasks":[475.985,560.46],"elected":373.417,"ready":383.827,"inventory":424.845,"result_observed":611.226},{"tasks":[530.413,602.624],"elected":400.6,"ready":413.726,"inventory":469.228,"result_observed":666.039},{"tasks":[715.869,791.786],"elected":624.683,"ready":633.262,"inventory":663.806,"result_observed":838.188},{"tasks":[725.375,793.111],"elected":594.747,"ready":603.555,"inventory":641.362,"result_observed":864.468},{"tasks":[450.671,538.271],"elected":317.113,"ready":331.935,"inventory":380.56,"result_observed":592.484}]}</script>
+<script>
+'use strict';
+const byId = id => document.getElementById(id);
+const data = JSON.parse(byId('measurements').textContent);
+const clock = byId('clock');
+const delay = byId('delay');
+const trial = byId('trial');
+const play = byId('play');
+const seconds = ms => (ms / 1000).toFixed(3) + ' s';
+const names = {A:'Memory', B:'Disk log', C:'Raft'};
+const colors = {A:'#a54a30', B:'#235d85', C:'#106d57'};
+let animation, duration;
+for (let i = 0; i < 10; i++) trial.add(new Option(i+1,i));
+const rows = Object.keys(names).map(mode => {
+  const row = document.createElement('article');
+  row.className = 'row';
+  row.style.setProperty('--mode',colors[mode]);
+  row.innerHTML = `
+    <div><h2>${mode} · ${names[mode]}</h2>
+      <div class="tasks" aria-hidden="true">${'<i></i>'.repeat(9)}</div>
+      <small class="work"></small>
+    </div>
+    <div class="timeline">
+      <div class="summary"><span class="phase"></span><b class="finish"></b></div>
+      <div class="track"><div class="bar"></div><div class="elapsed"></div><div class="cursor"></div></div>
+      <div class="summary muted"><span class="event"></span><span class="median"></span></div>
+    </div>
+    <div><div class="count"></div><div class="muted">results by now</div>
+      <div class="dots" aria-hidden="true">${'<i></i>'.repeat(10)}</div>
+    </div>`;
+  byId('rows').append(row);
+  const get = key => row.querySelector('.'+key);
+  return {mode, get, tasks:get('tasks').children, dots:get('dots').children};
+});
+function phase(mode,run,ms,done){
+  if (ms>=run.result_observed) return 'Client received result';
+  if (ms>=run.inventory){
+    if (done===run.tasks.length) return 'Finalizing result';
+    if (mode==='A' && done<7) return 'Repeating discarded work';
+    return 'Finishing remaining tasks';
+  }
+  if (ms>=run.ready) return 'Checking worker inventory';
+  if (mode==='C') return ms<run.elected?'Detecting failure and electing':'Establishing new leadership';
+  if (ms<run.restart_launch) return 'Waiting for restart';
+  return mode==='A'?'Starting fresh':'Restarting from disk';
+}
+function draw(){
+  const ms = Number(clock.value)*1000;
+  byId('time').value = seconds(ms);
+  const percent = value => 100*value/duration+'%';
+  for (const {mode,get,tasks,dots,run,series} of rows){
+    const saved = mode==='A'?0:7;
+    const done = run.tasks.filter(t=>t<=ms).length;
+    const count = series.filter(r=>r.result_observed<=ms).length;
+    get('phase').textContent = phase(mode,run,ms,done);
+    get('work').textContent = saved+' saved · '+done+' finished';
+    get('count').textContent = count+' / 10';
+    get('elapsed').style.width = percent(Math.min(ms,run.result_observed));
+    get('cursor').style.left = percent(ms);
+    for (let i=0;i<9;i++) tasks[i].className = i<saved?'kept':i<saved+done?'done':'';
+    for (let i=0;i<10;i++) dots[i].className = i<count?'hit':'';
+  }
+}
+function pause(){
+  cancelAnimationFrame(animation);
+  animation = null;
+  play.textContent = Number(clock.value)>=Number(clock.max)?'Replay':'Play';
+}
+function seek(seconds){
+  clock.value = seconds;
+  pause();
+  draw();
+}
+function configure(){
+  for (const row of rows){
+    const {mode,get} = row;
+    row.series = data[mode+(mode==='C'?'0':delay.value)];
+    row.run = row.series[Number(trial.value)];
+    const times = row.series.map(r=>r.result_observed).sort((a,b)=>a-b);
+    row.median = (times[4]+times[5])/2;
+    get('median').textContent = 'Median '+seconds(row.median);
+    get('finish').textContent = seconds(row.run.result_observed);
+    get('event').textContent = (mode==='C'?'Successor ready at ':'Restart at ')+
+      seconds(mode==='C'?row.run.ready:row.run.restart_launch);
+  }
+  duration = Math.ceil(Math.max(...rows.flatMap(row=>row.series.map(r=>r.result_observed)))/100)*100;
+  clock.max = duration/1000;
+  for (const row of rows) row.get('bar').style.width = 100*row.run.result_observed/duration+'%';
+  const [,wal,raft] = rows;
+  const faster = wal.median<raft.median?'Disk replay':'Raft';
+  const gap = Math.round(Math.abs(wal.median-raft.median));
+  byId('finding').textContent = faster+' had a '+gap.toLocaleString('en-US')+' ms lower median than '+(faster==='Raft'?'disk replay':'Raft')+' with a '+delay.value+' s restart delay.'+
+    (delay.value==='0.5'?' The observed ranges overlap.':'');
+  seek(clock.value);
+}
+play.onclick = ()=>{
+  if (animation!=null) return pause();
+  if (Number(clock.value)>=Number(clock.max)) clock.value=0;
+  const start = performance.now()-Number(clock.value)*1000/duration*12000;
+  play.textContent='Pause';
+  function tick(now){
+    const fraction = Math.min(1,(now-start)/12000);
+    clock.value = fraction*duration/1000;
+    draw();
+    if (fraction>=1) pause();
+    else animation = requestAnimationFrame(tick);
+  }
+  animation = requestAnimationFrame(tick);
+};
+byId('reset').onclick = ()=>seek(0);
+byId('second').onclick = ()=>seek(1);
+clock.oninput = ()=>seek(clock.value);
+trial.onchange = delay.onchange = configure;
+configure();
+seek(1);
+</script>
+</html>
