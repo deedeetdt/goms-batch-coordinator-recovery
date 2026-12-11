@@ -8,6 +8,31 @@ Run a deterministic batch job on three workers, interrupt a process, and inspect
 | B · Write-ahead log | The restarted coordinator replays synced decisions, advances the worker epoch, and reconciles its job with surviving worker inventories. |
 | C · Raft | Two surviving replicas elect a leader. It commits a higher epoch, reconciles workers, and serves results through a leadership check and an applied-state barrier. |
 
+## Start here
+
+This project compares recovery from coordinator process failure in a batch job. Go runs the workers and coordinator. Python starts experiments, injects failures, verifies results and chooses a recovery method before a job starts.
+
+| What to find | Where to look |
+|---|---|
+| Main findings, Method D's formula and limitations | [Adaptive study](docs/adaptive-study.md) |
+| Original A/B/C recovery measurements | [Recovery report](docs/report.md) |
+| Architecture, failure handling and assumptions | [Design](docs/design.md) |
+| Build and run a complete job with an injected failure | [Run a failure experiment](#run-a-failure-experiment) |
+| Command-line entry point | [cmd/batchlab/main.go](cmd/batchlab/main.go) |
+| Scheduling and recovery | [internal/coordinator](internal/coordinator) |
+| Saved choices, disk log and Raft replication | [internal/decision](internal/decision) |
+| Parse, count, group and worker file storage | [internal/worker](internal/worker) |
+| Method D selection code | [experiments/adaptive.py](experiments/adaptive.py) |
+| Experiment schedules, metrics and reproduction | [Experiment guide](experiments/README.md) |
+| Auditable raw results | [Evidence files](docs/evidence) |
+| Presentation | [PDF](docs/adaptive-recovery-20min.pdf) and [PowerPoint with notes](docs/adaptive-recovery-20min.pptx) |
+| Recorded browser demonstrations | [A/B/C comparison](docs/compare.html) and [Raft election with logs](docs/paused-leader-demo.html) |
+| Tests and verification commands | [Development checks](#development-checks) |
+
+Download or clone the repository to open the HTML demonstrations locally. From the repository root on macOS, run `python3 experiments/closing_demo.py` for the guided closing demo. It opens recorded demonstrations and calculates D's choices from the saved calibration profile. Use `--rehearse` to print its speaking cues.
+
+The adaptive study contains 180 passing process runs and evaluates 16 weighted scenarios. D reduced mean job time by 18.3% compared with always using B for that scenario mix. The tests use one host, surviving disks, three workers and serial task dispatch. Crash probabilities are supplied assumptions.
+
 ## Method D · Adaptive selection
 
 Python chooses A, B or C before starting a job. The [adaptive study](docs/adaptive-study.md) compares the choices across two workload sizes and three coordinator crash points. [PowerPoint with notes](docs/adaptive-recovery-20min.pptx) · [PDF slides](docs/adaptive-recovery-20min.pdf) · [Slide 8 replay](docs/paused-leader-demo.html)
@@ -58,7 +83,22 @@ python3 experiments/run.py one --binary bin/batchlab --mode B --fault lost-ack -
 python3 experiments/run.py one --binary bin/batchlab --mode C --fault pause --out var/visual-raft --visual
 ```
 
-The script opens a local browser page. The event log highlights the entry matching the diagram. Select a row to pause at that event, then expand **Raw event** to inspect its original fields from `events.jsonl`. Guided playback starts at the first event so a subsecond crash is readable. **Follow live** jumps to the newest observed event during a run. **Pause**, **Next**, **Back**, or the slider let you inspect the same trace afterward. The active line shows task dispatch. Raft leadership changes are observed at the coordinator; individual votes are not traced. Task squares count distinct completed tasks for the current job, even if a worker holding data later stops. The clock shows real event time at each step. Browser controls never pause the Go processes.
+The script opens a local browser page. The event log highlights the entry matching the diagram. Select a row to pause at that event, then expand **Raw event** to inspect its original fields from `events.jsonl`. Guided playback starts at the first event so a subsecond crash is readable. **Follow live** jumps to the newest observed event during a run. **Pause**, **Next**, **Back**, or the slider let you inspect the same trace afterward. Blue packets illustrate task dispatch and green packets show results returning. Select **Jump to fault** to pause at the confirmed failure. The diagram and log advance together. Playback gives leadership changes extra time and respects the browser’s reduced-motion setting. Raft leadership changes are observed at the coordinator; individual votes are not traced. Task squares count distinct completed tasks for the current job, even if a worker holding data later stops. The clock shows real event time at each step. Browser controls never pause the Go processes.
+
+Method D opens with predicted scores for A, B and C. A and B show the supervisor restart delay. For Raft, open the [recorded election](docs/paused-leader-demo.html) and press **Watch election** for the heartbeat and voting sequence, or **Jump to fault** then **Play** for the two follower clocks.
+
+### Record a Raft election
+
+Run these commands from the project root with a fresh output directory.
+
+```sh
+python3 experiments/trace_raft.py
+python3 experiments/run.py one --binary bin/batchlab-traced --mode C --fault pause --visual --out var/raft-election
+```
+
+The teaching build adds probes to a temporary copy of HashiCorp Raft v1.7.3. It leaves the module cache, normal executable and benchmark code paths unchanged. Use the normal binary for measurements. Probes add overhead. The saved replay merges selected lines from `processes.log` with the original numbered events after the run, aligning local wall-clock readings to the runner’s monotonic start. The diagram slows down messages for readability. Their flight times are illustrative. Older traces without probes omit the rings.
+
+Each ring counts down to a follower’s next randomized heartbeat check. A heartbeat updates the time of last contact. A check can fire while contact is still recent, so the follower waits again. When silence lasts long enough the candidate seeks preliminary support, then needs two actual votes including its own. A request to a paused peer can go unanswered. The `raft_won`, `elected` and `ready` rows distinguish winning the vote, reporting leadership and becoming ready to coordinate work.
 
 After the run, open `visual.html` in the output directory for a standalone replay. For headless use add `--no-open` alongside `--visual`. The page location prints on stderr and the usual JSON result stays on stdout. Use the standard runner without `--visual` for timing campaigns.
 
