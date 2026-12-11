@@ -38,6 +38,7 @@ def rpc(addr, route, body=None, timeout=3):
 class Trace:
     def __init__(self, root):
         self.started = time.monotonic()
+        self.wall_ns = time.time_ns()
         self.stream = (root / "events.jsonl").open("w", buffering=1)
         self.events = []
         self.cv = threading.Condition()
@@ -378,6 +379,8 @@ def run_one(binary, root, cfg, *, on_start=None):
     if on_start:
         on_start(root, cfg)
     trace = Trace(root)
+    if on_start and cfg["mode"] == "C":
+        (root/"visual-clock.ns").write_text(str(trace.wall_ns))
     run = None
     state, error = None, None
     try:
