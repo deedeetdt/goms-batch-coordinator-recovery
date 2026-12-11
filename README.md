@@ -25,17 +25,16 @@ This project compares recovery from coordinator process failure in a batch job. 
 | Method D selection code | [experiments/adaptive.py](experiments/adaptive.py) |
 | Experiment schedules, metrics and reproduction | [Experiment guide](experiments/README.md) |
 | Auditable raw results | [Evidence files](docs/evidence) |
-| Presentation | [PDF](docs/adaptive-recovery-20min.pdf) and [PowerPoint with notes](docs/adaptive-recovery-20min.pptx) |
 | Recorded browser demonstrations | [A/B/C comparison](docs/compare.html) and [Raft election with logs](docs/paused-leader-demo.html) |
 | Tests and verification commands | [Development checks](#development-checks) |
 
-Download or clone the repository to open the HTML demonstrations locally. From the repository root on macOS, run `python3 experiments/closing_demo.py` for the guided closing demo. It opens recorded demonstrations and calculates D's choices from the saved calibration profile. Use `--rehearse` to print its speaking cues.
+Download or clone the repository to open the HTML demonstrations locally.
 
 The adaptive study contains 180 passing process runs and evaluates 16 weighted scenarios. D reduced mean job time by 18.3% compared with always using B for that scenario mix. The tests use one host, surviving disks, three workers and serial task dispatch. Crash probabilities are supplied assumptions.
 
 ## Method D · Adaptive selection
 
-Python chooses A, B or C before starting a job. The [adaptive study](docs/adaptive-study.md) compares the choices across two workload sizes and three coordinator crash points. [PowerPoint with notes](docs/adaptive-recovery-20min.pptx) · [PDF slides](docs/adaptive-recovery-20min.pdf) · [Slide 8 replay](docs/paused-leader-demo.html)
+Python chooses A, B or C before starting a job. The [adaptive study](docs/adaptive-study.md) compares the choices across two workload sizes and three coordinator crash points.
 
 ```sh
 go build -trimpath -buildvcs=false -o bin/batchlab ./cmd/batchlab
@@ -50,7 +49,7 @@ Use a fresh output directory for each run. The supplied profile supports 600 or 
 
 Open the [three-way recovery replay](docs/compare.html) locally in a browser. It starts one second after the crash. Change the A/B restart delay from 2 s to 0.5 s to see which clients have a result by then. Reset and press Play to follow the recovery from the crash. Each bar shows one recorded trial, and each dot represents a trial that met the selected time limit when filled. The comparison uses 110 archived coordinator-crash trials. Rebuild the embedded measurements with `python3 tools/compare.py` after verifying the archive.
 
-Read the [short report](docs/report.md) for the measured WAL-versus-Raft comparison. Open the [presentation](docs/presentation.html) in a browser for the six-slide walkthrough.
+Read the [short report](docs/report.md) for the measured WAL-versus-Raft comparison.
 
 | Recorded demonstration | Evidence |
 |---|---|

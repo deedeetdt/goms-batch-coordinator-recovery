@@ -2,7 +2,7 @@
 
 Across 16 equally weighted scenarios, the adaptive policy averaged **668 ms** from submission to a valid result. The best fixed policy, B, averaged **818 ms**. The reduction was **18.3%** for this mix. The calculation uses the recorded outcome of each selected strategy on held-out inputs. The assumed crash frequencies and restart delays define the mix.
 
-[Presentation](adaptive-recovery-20min.pptx) · [PDF](adaptive-recovery-20min.pdf) · [Offline demo for slide 8](paused-leader-demo.html) · [Original experiment](report.md)
+[Recorded Raft election](paused-leader-demo.html) · [Original experiment](report.md)
 
 ## Decision rule
 
